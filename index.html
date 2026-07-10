@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今天适合你的生活方式处方</title>
+
+  <!-- 字体：思源宋体 + 思源黑体（多源 fallback，国内可访问） -->
+  <!-- 主 CDN：中科大镜像（国内友好），备选：Google Fonts 官方 -->
+  <link href="https://fonts.googleapis.cn/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet"
+        onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap';">
+
+  <style>
+    /* ========================================
+       CSS 变量 — 莫兰迪色系 + 间距 + 字体
+       ======================================== */
+    :root {
+      /* 主色 */
+      --color-bg:        #F9F7F4;
+      --color-card:      #FFFFFF;
+      --color-text:      #4A4458;
+      --color-text-sub:  #7A7488;
+      --color-text-light:#A098A8;
+
+      /* 点缀色 */
+      --color-sage:      #9CAFAA;   /* 鼠尾草绿 */
+      --color-blue:      #8E9CB5;   /* 雾霾蓝 */
+      --color-apricot:   #C4A882;   /* 暖杏色 */
+      --color-rose:      #D4A5A5;   /* 淡玫瑰 */
+      --color-lavender:  #B8A9C9;   /* 淡紫 */
+      --color-divider:   #E8E4DF;   /* 暖灰分割线 */
+
+      /* 状态色 */
+      --color-success:   #A8C5A0;
+      --color-warning:   #D4B896;
+      --color-error:     #C9A0A0;
+
+      /* 字体 */
+      --font-heading:    'Noto Serif SC', Georgia, serif;
+      --font-body:       'Noto Sans SC', -apple-system, sans-serif;
+
+      /* 字号 */
+      --text-h1:         28px;
+      --text-h2:         20px;
+      --text-h3:         16px;
+      --text-body:       15px;
+      --text-small:      13px;
+      --text-quote:      18px;
+
+      /* 间距 (8px 基准) */
+      --space-xs:        4px;
+      --space-sm:        8px;
+      --space-md:        16px;
+      --space-lg:        24px;
+      --space-xl:        32px;
+      --space-2xl:       48px;
+      --space-3xl:       64px;
+
+      /* 圆角 */
+      --radius-sm:       8px;
+      --radius-md:       12px;
+      --radius-lg:       16px;
+      --radius-full:     24px;
+
+      /* 阴影 */
+      --shadow-card:     0 2px 16px rgba(74, 68, 88, 0.06);
+      --shadow-button:   0 4px 20px rgba(74, 68, 88, 0.12);
+
+      /* 过渡 */
+      --ease-out:        cubic-bezier(0.25, 0.8, 0.25, 1);
+      --ease-in:         cubic-bezier(0.55, 0, 0.55, 0.2);
+      --ease-spring:     cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* 布局 */
+      --content-max:     600px;
+      --mobile-break:    768px;
+
+      /* 情绪粒子颜色 */
+      --particle-happy:    #E8C97A;
+      --particle-anxious:  #8E8BA0;
+      --particle-tired:    #9CAFAA;
+      --particle-lost:     #B5C4D6;
+      --particle-calm:     #C8BFD6;
+      --particle-sad:      #A8B5C8;
+      --particle-bored:    #D8C8B8;
+      --particle-excited:  #DDD0B8;
+    }
+
+    /* ========================================
+       背景艺术层（全屏固定、模糊处理）
+       ======================================== */
+    #art-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(6px);
+      opacity: 0.12;
+      transition: opacity 1s ease;
+    }
+    /* 渐变遮罩确保文字可读 */
+    #art-bg-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(249, 247, 244, 0.85) 0%,
+        rgba(249, 247, 244, 0.75) 50%,
+        rgba(249, 247, 244, 0.88) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* ========================================
+       纸张纹理覆盖层（纯 CSS）
+       ======================================== */
+    #paper-texture {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(74, 68, 88, 0.3) 2px,
+          rgba(74, 68, 88, 0.3) 4px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 1px,
+          rgba(74, 68, 88, 0.15) 1px,
+          rgba(74, 68, 88, 0.15) 2px
+        );
+    }
+
+    /* ========================================
+       弹幕 + 装饰漂浮层
+       ======================================== */
+    #danmaku-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .danmaku-item {
+      position: absolute;
+      white-space: nowrap;
+      font-family: var(--font-body);
+      user-select: none;
+      will-change: left, top;
+    }
+    .danmaku-item.serif {
+      font-family: var(--font-heading);
+    }
+
+    /* 浮动装饰图案 */
+    .deco-item {
+      position: absolute;
+      user-select: none;
+      pointer-events: none;
+      will-change: left, top, transform;
+      opacity: 0.18;
+      transition: opacity 0.8s ease;
+    }
+
+    /* ========================================
+       艺术装饰元素
+       ======================================== */
+    /* 标题装饰线 */
+    .title-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      margin: var(--space-sm) 0;
+    }
+    .title-ornament::before,
+    .title-ornament::after {
+      content: '';
+      height: 1px;
+      width: 40px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--color-text-light),
+        transparent
+      );
+    }
+    .title-ornament__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-apricot);
+      opacity: 0.6;
+    }
+
+    /* 水彩分割点 */
+    .watercolor-divider {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-md);
+      padding: var(--space-lg) 0;
+    }
+    .watercolor-divider__dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      opacity: 0.35;
+    }
+
+    /* 按钮光泽 */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.15),
+        transparent
+      );
+      transition: left 0.5s ease;
+    }
+    .btn-primary:hover::after {
+      left: 100%;
+    }
+
+    /* 页脚渐隐线 */
+    .footer-line {
+      width: 120px;
+      height: 1px;
+      margin: 0 auto var(--space-md);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--color-divider),
+        transparent
+      );
+    }
+
+    /* 标签选中光晕 */
+    .emotion-tag {
+      transition: all 0.25s var(--ease-spring);
+    }
+    .emotion-tag:active {
+      transform: scale(0.95);
+    }
+    .emotion-tag.selected {
+      box-shadow: 0 2px 16px rgba(184, 169, 201, 0.35);
+      animation: tagPop 0.3s var(--ease-spring);
+    }
+    @keyframes tagPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    /* ========================================
+       海报区（隐藏，html2canvas 截图用）
+       ======================================== */
+    #poster-container {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 750px;
+      background: #FFFFFF;
+      z-index: -1;
+      font-family: var(--font-body);
+      color: var(--color-text);
+      padding: 48px 44px 40px;
+      box-sizing: border-box;
+    }
+    #poster-container .poster-date {
+      font-size: 14px;
+      color: var(--color-text-light);
+      text-align: center;
+      letter-spacing: 0.08em;
+      margin-bottom: 20px;
+    }
+    #poster-container .poster-title {
+      font-family: var(--font-heading);
+      font-size: 30px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+      margin-bottom: 6px;
+    }
+    #poster-container .poster-ornament {
+      text-align: center;
+      font-size: 12px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+    #poster-container .poster-emotion {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    #poster-container .poster-emotion span {
+      display: inline-block;
+      padding: 5px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      color: #fff;
+    }
+    #poster-container .poster-item {
+      margin-bottom: 22px;
+      padding-left: 14px;
+      border-left: 3px solid;
+    }
+    #poster-container .poster-item__icon {
+      font-size: 15px;
+      margin-bottom: 2px;
+    }
+    #poster-container .poster-item__title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    #poster-container .poster-item__content {
+      font-size: 15px;
+      line-height: 1.7;
+      margin-bottom: 6px;
+    }
+    #poster-container .poster-item__reason {
+      font-size: 13px;
+      color: var(--color-text-sub);
+      font-style: italic;
+      line-height: 1.7;
+      padding-top: 6px;
+      border-top: 1px dashed #E8E4DF;
+    }
+    #poster-container .poster-footer {
+      text-align: center;
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid #E8E4DF;
+      font-family: var(--font-heading);
+      font-size: 14px;
+      color: var(--color-text-light);
+      letter-spacing: 0.05em;
+      line-height: 1.8;
+    }
+    #poster-container .poster-quote-block {
+      text-align: center;
+      margin: 28px 0;
+      padding: 20px 30px;
+    }
+    #poster-container .poster-quote-text {
+      font-family: var(--font-heading);
+      font-size: 20px;
+      font-style: italic;
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+    #poster-container .poster-quote-from {
+      font-size: 13px;
+      opacity: 0.7;
+    }
+
+    /* 海报下载中遮罩 */
+    .poster-saving-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(249,247,244,0.85);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .poster-saving-overlay.active {
+      display: flex;
+    }
+
+    /* ========================================
+       Canvas 粒子层（结果页）
+       ======================================== */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    /* ========================================
+       卡片弹性动画
+       ======================================== */
+    .rx-card {
+      animation: cardSpringIn 0.45s var(--ease-spring) both;
+    }
+    @keyframes cardSpringIn {
+      0%   { opacity: 0; transform: translateY(20px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .rx-card:nth-child(1) { animation-delay: 0.03s; }
+    .rx-card:nth-child(2) { animation-delay: 0.08s; }
+    .rx-card:nth-child(3) { animation-delay: 0.13s; }
+    .rx-card:nth-child(4) { animation-delay: 0.18s; }
+    .rx-card:nth-child(5) { animation-delay: 0.23s; }
+    .rx-card:nth-child(6) { animation-delay: 0.28s; }
+
+    /* 首页→结果页 过渡 */
+    .view.slide-out {
+      animation: slideOutUp 0.3s var(--ease-in) forwards;
+    }
+    .view.slide-in {
+      animation: slideInUp 0.4s 0.15s var(--ease-spring) both;
+    }
+    @keyframes slideOutUp {
+      0%   { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-16px); }
+    }
+    @keyframes slideInUp {
+      0%   { opacity: 0; transform: translateY(24px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========================================
+       Reset + 全局
+       ======================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--color-text);
+      background-color: var(--color-bg);
+      line-height: 1.8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: var(--space-xl) var(--space-md) var(--space-3xl);
+    }
+
+    /* 主容器 — 所有页面内容包裹于此 */
+    .app-container {
+      width: 100%;
+      max-width: var(--content-max);
+      position: relative;
+    }
+
+    /* ========================================
+       页面视图容器 — 默认隐藏
+       ======================================== */
+    .view {
+      display: none;
+      animation: fadeInUp 0.4s var(--ease-out);
+    }
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ========================================
+       通用组件
+       ======================================== */
+
+    /* 日期小字 */
+    .date-label {
+      font-size: var(--text-small);
+      color: var(--color-text-light);
+      text-align: center;
+      letter-spacing: 0.05em;
+    }
+
+    /* 主标题 */
+    .main-title {
+      font-family: var(--font-heading);
+      font-size: var(--text-h1);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+      color: var(--color-text);
+      margin-bottom: var(--space-sm);
+    }
+
+    /* 按钮基础 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      padding: 12px 28px;
+      border: none;
+      border-radius: var(--radius-full);
+      font-family: var(--font-body);
+      font-size: var(--text-body);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      transform: scale(1.02);
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 主按钮 */
+    .btn-primary {
+      background-color: var(--color-apricot);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-button);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 6px 24px rgba(196, 168, 130, 0.3);
+    }
+
+    /* 次按钮 */
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--color-text-sub);
+      border: 1px solid var(--color-divider);
+    }
+    .btn-secondary:hover {
+      border-color: var(--color-apricot);
+      color: var(--color-apricot);
+    }
+
+    /* 文字按钮 */
+    .btn-text {
+      background: none;
+      color: var(--color-text-sub);
+      padding: 8px 16px;
+      font-size: var(--text-small);
+    }
+    .btn-text:hover {
+      color: var(--color-text);
+    }
+
+    /* 按钮组 */
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      margin-top: var(--space-xl);
+    }
+
+    /* ========================================
+       首页 — 情绪输入
+       ======================================== */
+    .home-header {
+      padding-top: var(--space-3xl);
+      padding-bottom: var(--space-2xl);
+    }
+    .home-header .date-label {
+      margin-bottom: var(--space-lg);
+    }
+    .home-subtitle {
+      text-align: center;
+      font-size: var(--text-small);
+      color: var(--color-text-sub);
+      margin-bottom: var(--space-2xl);
+    }
+
+    /* 情绪标签区 */
+    .emotion-section {
+      margin-bottom: var(--space-lg);
+    }
+    .emotion-section__label {
+      font-size: var(--text-small);
+      color: var(--color-text-sub);
+      text-align: center;
+      margin-bottom: var(--space-md);
+    }
+    .emotion-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+    .emotion-tag {
+      display: inline-block;
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      font-size: var(--text-body);
+      color: var(--color-text);
+      background: var(--color-card);
+      border: 1px solid var(--color-divider);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .emotion-tag:hover {
+      border-color: var(--color-lavender);
+      background: #F5F2FA;
+    }
+    .emotion-tag.selected {
+      background: var(--color-lavender);
+      color: #FFFFFF;
+      border-color: var(--color-lavender);
+    }
+
+    /* 自定义输入 */
+    .custom-input-wrap {
+      position: relative;
+      margin-top: var(--space-md);
+    }
+    .custom-input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-md);
+      font-family: var(--font-body);
+      font-size: var(--text-body);
+      color: var(--color-text);
+      background: var(--color-card);
+      transition: border-color 0.2s ease;
+      outline: none;
+      resize: none;
+      line-height: 1.6;
+    }
+    .custom-input::placeholder {
+      color: var(--color-text-light);
+    }
+    .custom-input:focus {
+      border-color: var(--color-lavender);
+    }
+
+    /* 设置齿轮 */
+    .settings-trigger {
+      position: fixed;
+      bottom: var(--space-lg);
+      right: var(--space-lg);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--color-divider);
+      background: var(--color-card);
+      color: var(--color-text-light);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      z-index: 100;
+      opacity: 0.6;
+    }
+    .settings-trigger:hover {
+      opacity: 1;
+      border-color: var(--color-text-light);
+    }
+
+    /* ========================================
+       设置面板（弹出层）
+       ======================================== */
+    .settings-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 68, 88, 0.3);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .settings-overlay.open {
+      display: flex;
+    }
+    .settings-panel {
+      background: var(--color-card);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+      width: 90%;
+      max-width: 420px;
+      box-shadow: 0 8px 40px rgba(74, 68, 88, 0.15);
+      animation: fadeInUp 0.3s var(--ease-out);
+    }
+    .settings-panel h3 {
+      font-family: var(--font-heading);
+      font-size: var(--text-h3);
+      margin-bottom: var(--space-md);
+    }
+    .settings-panel label {
+      display: block;
+      font-size: var(--text-small);
+      color: var(--color-text-sub);
+      margin-bottom: var(--space-xs);
+    }
+    .settings-panel input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: var(--text-small);
+      color: var(--color-text);
+      outline: none;
+      margin-bottom: var(--space-md);
+    }
+    .settings-panel input:focus {
+      border-color: var(--color-lavender);
+    }
+    .settings-hint {
+      font-size: var(--text-small);
+      color: var(--color-text-light);
+      margin-bottom: var(--space-md);
+      line-height: 1.6;
+    }
+    .settings-hint a {
+      color: var(--color-blue);
+    }
+
+    /* ========================================
+       结果页 — 处方展示
+       ======================================== */
+    .result-header {
+      text-align: center;
+      padding-top: var(--space-2xl);
+      padding-bottom: var(--space-xl);
+    }
+    .result-header .emotion-badge {
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: var(--radius-full);
+      font-size: var(--text-small);
+      background: var(--color-lavender);
+      color: #FFFFFF;
+      margin-top: var(--space-sm);
+    }
+
+    /* 处方卡片 */
+    .prescription-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .rx-card {
+      background: var(--color-card);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-card);
+      border-left: 3px solid var(--color-divider);
+      animation: fadeInUp 0.3s var(--ease-out);
+      animation-fill-mode: both;
+    }
+    .rx-card:nth-child(1) { animation-delay: 0.05s; }
+    .rx-card:nth-child(2) { animation-delay: 0.10s; }
+    .rx-card:nth-child(3) { animation-delay: 0.15s; }
+    .rx-card:nth-child(4) { animation-delay: 0.20s; }
+    .rx-card:nth-child(5) { animation-delay: 0.25s; }
+    .rx-card:nth-child(6) { animation-delay: 0.30s; }
+
+    /* 各类型卡片左边框颜色 */
+    .rx-card--action  { border-left-color: var(--color-sage); }
+    .rx-card--music   { border-left-color: var(--color-blue); }
+    .rx-card--movie   { border-left-color: var(--color-apricot); }
+    .rx-card--walk    { border-left-color: var(--color-sage); }
+    .rx-card--drink   { border-left-color: var(--color-rose); }
+    .rx-card--quote   { border-left-color: var(--color-lavender); }
+
+    .rx-card__icon {
+      font-size: 18px;
+      margin-bottom: var(--space-xs);
+    }
+    .rx-card__title {
+      font-family: var(--font-heading);
+      font-size: var(--text-h3);
+      font-weight: 600;
+      color: var(--color-text);
+      margin-bottom: var(--space-xs);
+    }
+    .rx-card__content {
+      font-size: var(--text-body);
+      color: var(--color-text);
+      line-height: 1.7;
+    }
+    .rx-card__reason {
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px dashed var(--color-divider);
+      font-size: var(--text-small);
+      color: var(--color-text-sub);
+      font-style: italic;
+      line-height: 1.7;
+    }
+    .rx-card__reason::before {
+      content: "💭 ";
+      font-style: normal;
+    }
+
+    /* 台词引用特殊样式 */
+    .rx-card--quote .rx-card__content {
+      font-family: var(--font-heading);
+      font-size: var(--text-quote);
+      font-style: italic;
+      line-height: 1.6;
+    }
+    .rx-card--quote .rx-card__from {
+      margin-top: var(--space-sm);
+      font-size: var(--text-small);
+      color: var(--color-text-light);
+      text-align: right;
+    }
+
+    /* ========================================
+       历史页
+       ======================================== */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--space-xl);
+      padding-bottom: var(--space-xl);
+    }
+    .history-header h2 {
+      font-family: var(--font-heading);
+      font-size: var(--text-h2);
+      font-weight: 600;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .history-item {
+      background: var(--color-card);
+      border-radius: var(--radius-md);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .history-item:hover {
+      box-shadow: 0 4px 20px rgba(74, 68, 88, 0.1);
+    }
+    .history-item__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .history-item__date {
+      font-size: var(--text-small);
+      color: var(--color-text-light);
+    }
+    .history-item__emotion {
+      font-size: var(--text-small);
+      padding: 2px 12px;
+      border-radius: var(--radius-full);
+      background: #F5F2FA;
+      color: var(--color-lavender);
+    }
+    .history-item__summary {
+      font-size: var(--text-body);
+      color: var(--color-text);
+      margin-top: var(--space-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-item__delete {
+      position: absolute;
+      top: var(--space-sm);
+      right: var(--space-sm);
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: none;
+      color: var(--color-text-light);
+      cursor: pointer;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      opacity: 0;
+      transition: all 0.2s ease;
+    }
+    .history-item:hover .history-item__delete {
+      opacity: 1;
+    }
+    .history-item__delete:hover {
+      background: #FDF2F2;
+      color: var(--color-error);
+    }
+
+    /* 历史空状态 */
+    .history-empty {
+      text-align: center;
+      padding: var(--space-3xl) var(--space-xl);
+      color: var(--color-text-light);
+    }
+    .history-empty__icon {
+      font-size: 48px;
+      margin-bottom: var(--space-md);
+    }
+    .history-empty__text {
+      font-size: var(--text-body);
+      line-height: 1.8;
+    }
+
+    /* 历史展开详情 */
+    .history-detail {
+      display: none;
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--color-divider);
+    }
+    .history-detail.open {
+      display: block;
+    }
+    .history-detail .rx-card {
+      box-shadow: none;
+      border-left-width: 2px;
+      padding: var(--space-sm) 0 var(--space-sm) var(--space-md);
+      margin-bottom: var(--space-sm);
+      background: transparent;
+    }
+
+    /* ========================================
+       设置面板
+       ======================================== */
+
+    /* 页脚 */
+    .app-footer {
+      text-align: center;
+      padding: var(--space-xl) 0;
+      font-size: var(--text-small);
+      color: var(--color-text-light);
+      opacity: 0.7;
+    }
+
+    /* ========================================
+       加载动画（为阶段 3 预留）
+       ======================================== */
+    .loading-spinner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-3xl) 0;
+    }
+    .loading-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .loading-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-lavender);
+      animation: dotPulse 1.2s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ========================================
+       响应式 — 移动端 (≤768px)
+       ======================================== */
+    @media (max-width: 768px) {
+      :root {
+        --text-h1:     22px;
+        --text-h2:     18px;
+        --text-h3:     15px;
+        --text-body:   14px;
+        --text-small:  12px;
+        --text-quote:  16px;
+        --space-3xl:   40px;
+        --space-2xl:   32px;
+        --space-xl:    24px;
+        --space-lg:    20px;
+      }
+
+      body {
+        padding: var(--space-md) var(--space-md) var(--space-3xl);
+      }
+      .home-header {
+        padding-top: var(--space-2xl);
+        padding-bottom: var(--space-xl);
+      }
+      .emotion-tags {
+        gap: 6px;
+      }
+      .emotion-tag {
+        padding: 6px 14px;
+        font-size: var(--text-small);
+      }
+      .btn-group {
+        flex-direction: column;
+        align-items: center;
+      }
+      .btn-group .btn {
+        width: 100%;
+        max-width: 280px;
+      }
+      .rx-card {
+        padding: var(--space-md);
+      }
+      .settings-trigger {
+        bottom: var(--space-md);
+        right: var(--space-md);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================
+  背景层（z-index 0-1，不阻挡交互）
+  ======================================== -->
+  <div id="art-bg-layer"></div>
+  <div id="art-bg-mask"></div>
+  <div id="danmaku-layer"></div>
+  <div id="paper-texture"></div>
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- ========================================
+  应用容器
+  ======================================== -->
+  <div class="app-container">
+
+    <!-- ==================== 首页：情绪输入 ==================== -->
+    <section class="view active" id="view-home">
+      <div class="home-header">
+        <p class="date-label" id="home-date"></p>
+        <h1 class="main-title">今天适合你的<br>生活方式处方</h1>
+        <div class="title-ornament">
+          <span class="title-ornament__dot"></span>
+        </div>
+        <p class="home-subtitle">一份温柔的生活建议，送给此刻的你</p>
+      </div>
+
+      <!-- 情绪标签 -->
+      <div class="emotion-section">
+        <p class="emotion-section__label">你现在感觉...</p>
+        <div class="emotion-tags" id="emotion-tags">
+          <span class="emotion-tag" data-emotion="开心">开心</span>
+          <span class="emotion-tag" data-emotion="焦虑">焦虑</span>
+          <span class="emotion-tag" data-emotion="疲惫">疲惫</span>
+          <span class="emotion-tag" data-emotion="迷茫">迷茫</span>
+          <span class="emotion-tag" data-emotion="平静">平静</span>
+          <span class="emotion-tag" data-emotion="难过">难过</span>
+          <span class="emotion-tag" data-emotion="无聊">无聊</span>
+          <span class="emotion-tag" data-emotion="期待">期待</span>
+        </div>
+      </div>
+
+      <!-- 自定义输入 -->
+      <div class="custom-input-wrap">
+        <textarea
+          class="custom-input"
+          id="custom-emotion"
+          rows="2"
+          placeholder="或者写下来此刻的心情..."
+          maxlength="100"
+        ></textarea>
+      </div>
+
+      <!-- 生成按钮 -->
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-generate">✨ 生成我的处方</button>
+      </div>
+
+      <!-- 查看历史入口 -->
+      <div class="btn-group" style="margin-top: var(--space-md);">
+        <button class="btn btn-text" id="btn-go-history">📋 查看历史处方</button>
+      </div>
+
+      <!-- 页脚 -->
+      <div class="footer-line"></div>
+      <p class="app-footer">每天，给自己一剂温柔的处方</p>
+    </section>
+
+    <!-- ==================== 结果页：处方展示 ==================== -->
+    <section class="view" id="view-result">
+      <div class="result-header">
+        <p class="date-label" id="result-date"></p>
+        <h2 class="main-title" style="font-size: var(--text-h2);">今日生活方式处方</h2>
+        <span class="emotion-badge" id="result-emotion-badge"></span>
+      </div>
+
+      <!-- 水彩分割点 -->
+      <div class="watercolor-divider">
+        <span class="watercolor-divider__dot" style="background:var(--color-sage);"></span>
+        <span class="watercolor-divider__dot" style="background:var(--color-blue);"></span>
+        <span class="watercolor-divider__dot" style="background:var(--color-apricot);"></span>
+        <span class="watercolor-divider__dot" style="background:var(--color-rose);"></span>
+        <span class="watercolor-divider__dot" style="background:var(--color-lavender);"></span>
+      </div>
+
+      <!-- 处方卡片列表（由 JS 动态渲染） -->
+      <div class="prescription-list" id="prescription-list"></div>
+
+      <!-- 按钮组 -->
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-poster">💾 保存海报</button>
+        <button class="btn btn-secondary" id="btn-new-rx">🔄 再来一剂</button>
+      </div>
+      <div class="btn-group" style="margin-top: var(--space-sm);">
+        <button class="btn btn-text" id="btn-history-from-result">📋 历史处方</button>
+      </div>
+    </section>
+
+    <!-- ==================== 历史页 ==================== -->
+    <section class="view" id="view-history">
+      <div class="history-header">
+        <h2>📋 处方收纳</h2>
+        <button class="btn btn-text" id="btn-back-home">← 返回</button>
+      </div>
+
+      <!-- 历史列表（由 JS 动态渲染） -->
+      <div class="history-list" id="history-list"></div>
+
+      <!-- 空状态 -->
+      <div class="history-empty" id="history-empty">
+        <div class="history-empty__icon">📭</div>
+        <p class="history-empty__text">
+          还没有保存过处方<br>
+          回到首页，生成你的第一份吧
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 设置面板（弹出层） ==================== -->
+    <div class="settings-overlay" id="settings-overlay">
+      <div class="settings-panel">
+        <h3>⚙️ API 设置</h3>
+        <label for="api-key-input">DeepSeek API Key</label>
+        <input
+          type="password"
+          id="api-key-input"
+          placeholder="sk-..."
+          autocomplete="off"
+        >
+        <p class="settings-hint">
+          💡 首次使用需要设置 API Key，才能让 AI 为你生成处方。<br>
+          <a href="https://platform.deepseek.com" target="_blank">👉 去 DeepSeek 注册获取 Key（¥10 能用上千次）</a><br>
+          <span style="font-size:11px;">Key 仅保存在你的浏览器本地，不会上传</span>
+        </p>
+        <div class="btn-group" style="margin-top: 0;">
+          <button class="btn btn-primary" id="btn-save-key" style="padding: 8px 20px; font-size: var(--text-small);">保存</button>
+          <button class="btn btn-secondary" id="btn-close-settings" style="padding: 8px 20px; font-size: var(--text-small);">取消</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== 海报容器（隐藏，截图用） ==================== -->
+  <div id="poster-container"></div>
+
+  <!-- 海报保存中遮罩 -->
+  <div class="poster-saving-overlay" id="poster-saving-overlay">
+    <div class="loading-dots">
+      <span></span><span></span><span></span>
+    </div>
+    <p style="color:var(--color-text-sub);font-size:var(--text-small);">海报生成中...</p>
+  </div>
+
+  <!-- ==================== 设置齿轮（固定定位） ==================== -->
+  <button class="settings-trigger" id="settings-trigger" title="设置">⚙️</button>
+
+  <!-- ========================================
+  JavaScript — 页面逻辑
+  ======================================== -->
+  <script>
+  (function() {
+    'use strict';
+
+    // ============================================================
+    //  模块 0：艺术背景初始化
+    // ============================================================
+
+    /** 公共领域艺术作品 URL 池（wikiart / unsplash 稳定链接） */
+    const ART_POOL = [
+      // 西方油画
+      'https://uploads0.wikiart.org/images/vincent-van-gogh/almond-blossom-1890.jpg',
+      'https://uploads0.wikiart.org/images/claude-monet/water-lilies-1919.jpg',
+      'https://uploads6.wikiart.org/images/pierre-auguste-renoir/two-sisters-on-the-terrace-1881.jpg',
+      // 浮世绘
+      'https://uploads5.wikiart.org/images/katsushika-hokusai/the-great-wave-off-kanagawa.jpg',
+      // 东方水墨
+      'https://uploads0.wikiart.org/images/qi-baishi/chickens-and-loofah.jpg',
+      // 现代抽象
+      'https://uploads0.wikiart.org/images/piet-mondrian/composition-with-red-blue-and-yellow-1930.jpg',
+      'https://uploads8.wikiart.org/images/wassily-kandinsky/composition-viii-1923.jpg',
+      'https://uploads0.wikiart.org/images/paul-klee/senecio-1922.jpg',
+    ];
+
+    (function initArtBackground() {
+      const layer = document.getElementById('art-bg-layer');
+      const imgUrl = ART_POOL[Math.floor(Math.random() * ART_POOL.length)];
+
+      // 创建测试图片
+      const testImg = new Image();
+      testImg.onload = function() {
+        layer.style.backgroundImage = `url(${imgUrl})`;
+      };
+      testImg.onerror = function() {
+        // Fallback: 莫兰迪柔和渐变
+        layer.style.backgroundImage = `
+          linear-gradient(135deg, #C8BFD6 0%, #B5C4D6 20%, #9CAFAA 40%, #E8E4DF 60%, #D8C8B8 80%, #DDD0B8 100%)
+        `;
+        layer.style.opacity = '0.08';
+      };
+      testImg.src = imgUrl;
+    })();
+
+    // ============================================================
+    //  模块 1：弹幕漂浮 + 装饰图案系统（多方向自由漂浮）
+    // ============================================================
+
+    /** 弹幕种子关键词库 */
+    const DANMAKU_SEEDS = [
+      '迷茫',        '想被温柔对待', '今天有点累',   '需要一杯热茶',
+      '阳光很好',    '下雨了',       '想一个人走走', '期待好事发生',
+      '有点失眠',    '刚看完一本书', '想家了',       '今天很开心',
+      '工作好累',    '恋爱了',       '辞职了',       '发呆中',
+      '听着歌',      '想去海边',     '下雪了',       '咖啡续命',
+      '春天来了',    '想养一只猫',   '考试加油',     '生日快乐',
+      '一个人吃饭',  '想念朋友',     '重启人生',     '做自己',
+    ];
+
+    /** 弹幕配色 */
+    const DANMAKU_COLORS = [
+      'rgba(156,175,170,0.35)',
+      'rgba(142,156,181,0.35)',
+      'rgba(184,169,201,0.38)',
+      'rgba(196,168,130,0.33)',
+      'rgba(212,165,165,0.35)',
+      'rgba(122,116,136,0.25)',
+      'rgba(156,175,170,0.22)',
+      'rgba(184,169,201,0.22)',
+    ];
+
+    /** 浮动装饰图案 */
+    const DECO_SYMBOLS = ['✦', '✧', '❋', '🌿', '🍃', '✨', '🌸', '💫', '·', '○', '◌', '﹏'];
+
+    const danmakuLayer = document.getElementById('danmaku-layer');
+    let danmakuRafId = null;
+    let danmakuItems = [];
+    let decoItems = [];
+    const MAX_DANMAKU = 18;
+    const MAX_DECO = 20;
+
+    /** 创建单条弹幕（随机位置 + 随机方向） */
+    function spawnDanmaku() {
+      if (!danmakuLayer) return;
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+
+      const el = document.createElement('span');
+      el.className = 'danmaku-item';
+      if (Math.random() > 0.6) el.classList.add('serif');
+      el.textContent = DANMAKU_SEEDS[Math.floor(Math.random() * DANMAKU_SEEDS.length)];
+
+      const fontSize = 12 + Math.floor(Math.random() * 20);
+      const color = DANMAKU_COLORS[Math.floor(Math.random() * DANMAKU_COLORS.length)];
+
+      // 随机起始位置（分布在整个视口）
+      const startX = Math.random() * viewW;
+      const startY = Math.random() * viewH;
+
+      // 随机方向角度 (0-360°) + 随机速度
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.15 + Math.random() * 0.55;  // px/frame
+
+      Object.assign(el.style, {
+        fontSize: fontSize + 'px',
+        color: color,
+        left: startX + 'px',
+        top: startY + 'px',
+      });
+
+      danmakuLayer.appendChild(el);
+
+      const item = {
+        el: el,
+        x: startX, y: startY,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed,
+        fontSize: fontSize,
+      };
+      danmakuItems.push(item);
+    }
+
+    /** 创建浮动装饰图案 */
+    function spawnDeco() {
+      if (!danmakuLayer) return;
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+
+      const el = document.createElement('span');
+      el.className = 'deco-item';
+      el.textContent = DECO_SYMBOLS[Math.floor(Math.random() * DECO_SYMBOLS.length)];
+
+      const fontSize = 14 + Math.floor(Math.random() * 28);
+      const startX = Math.random() * viewW;
+      const startY = Math.random() * viewH;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.03 + Math.random() * 0.12;
+
+      Object.assign(el.style, {
+        fontSize: fontSize + 'px',
+        left: startX + 'px',
+        top: startY + 'px',
+        color: DANMAKU_COLORS[Math.floor(Math.random() * DANMAKU_COLORS.length)],
+      });
+
+      danmakuLayer.appendChild(el);
+
+      decoItems.push({
+        el: el,
+        x: startX, y: startY,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed,
+      });
+    }
+
+    /** 弹幕 + 装饰 动画循环 */
+    function danmakuLoop() {
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+
+      // 移动弹幕
+      for (let i = danmakuItems.length - 1; i >= 0; i--) {
+        const item = danmakuItems[i];
+        item.x += item.dx;
+        item.y += item.dy;
+
+        // 超出屏幕时从对侧重新进入
+        const margin = 120;
+        if (item.x < -margin) item.x = viewW + margin;
+        if (item.x > viewW + margin) item.x = -margin;
+        if (item.y < -margin) item.y = viewH + margin;
+        if (item.y > viewH + margin) item.y = -margin;
+
+        item.el.style.left = item.x + 'px';
+        item.el.style.top = item.y + 'px';
+      }
+
+      // 移动装饰
+      for (let i = decoItems.length - 1; i >= 0; i--) {
+        const d = decoItems[i];
+        d.x += d.dx;
+        d.y += d.dy;
+
+        // 缓慢改变方向（轻微摇摆）
+        d.dx += (Math.random() - 0.5) * 0.003;
+        d.dy += (Math.random() - 0.5) * 0.003;
+        // 限制速度范围
+        const maxSpd = 0.15;
+        d.dx = Math.max(-maxSpd, Math.min(maxSpd, d.dx));
+        d.dy = Math.max(-maxSpd, Math.min(maxSpd, d.dy));
+
+        const margin = 80;
+        if (d.x < -margin) d.x = viewW + margin;
+        if (d.x > viewW + margin) d.x = -margin;
+        if (d.y < -margin) d.y = viewH + margin;
+        if (d.y > viewH + margin) d.y = -margin;
+
+        d.el.style.left = d.x + 'px';
+        d.el.style.top = d.y + 'px';
+      }
+
+      danmakuRafId = requestAnimationFrame(danmakuLoop);
+    }
+
+    /** 启动弹幕 + 装饰 */
+    function startDanmaku() {
+      if (danmakuRafId) return;
+
+      // 初始弹幕（密集一些）
+      const dmCount = 12 + Math.floor(Math.random() * 6);
+      for (let i = 0; i < dmCount; i++) {
+        setTimeout(() => { if (danmakuItems.length < MAX_DANMAKU) spawnDanmaku(); }, i * 200);
+      }
+      // 初始装饰
+      for (let i = 0; i < MAX_DECO; i++) {
+        spawnDeco();
+      }
+
+      // 定期补充弹幕（更快补充）
+      let replenishTimer = null;
+      function replenish() {
+        if (danmakuItems.length < MAX_DANMAKU) spawnDanmaku();
+        if (danmakuItems.length < MAX_DANMAKU - 2) spawnDanmaku(); // 不够就多补一条
+        replenishTimer = setTimeout(replenish, 2000 + Math.random() * 3000);
+      }
+      replenish();
+
+      danmakuRafId = requestAnimationFrame(danmakuLoop);
+
+      // 存储清理引用
+      danmakuLayer._replenishTimer = replenishTimer;
+    }
+
+    /** 停止弹幕 + 装饰 */
+    function stopDanmaku() {
+      if (danmakuRafId) {
+        cancelAnimationFrame(danmakuRafId);
+        danmakuRafId = null;
+      }
+      if (danmakuLayer._replenishTimer) {
+        clearTimeout(danmakuLayer._replenishTimer);
+        danmakuLayer._replenishTimer = null;
+      }
+      // 清理 DOM
+      danmakuItems.forEach(item => { if (item.el.parentNode) item.el.parentNode.removeChild(item.el); });
+      decoItems.forEach(d => { if (d.el.parentNode) d.el.parentNode.removeChild(d.el); });
+      danmakuItems = [];
+      decoItems = [];
+    }
+
+    // ============================================================
+    //  模块 2：情绪粒子 Canvas 动画
+    // ============================================================
+
+    const particleCanvas = document.getElementById('particle-canvas');
+    const ctx = particleCanvas ? particleCanvas.getContext('2d') : null;
+    let particles = [];
+    let particleRafId = null;
+    let currentEmotionType = null;
+
+    /** 情绪 → 粒子配置 */
+    const PARTICLE_CONFIGS = {
+      '开心':   { type:'rise',   color:'#E8C97A', count:60, size:[3,8],   speed:[0.3,1.2], life:[120,280] },
+      '焦虑':   { type:'scatter',color:'#8E8BA0', count:55, size:[1,4],   speed:[0.8,2.5], life:[60,160]  },
+      '疲惫':   { type:'fall',   color:'#9CAFAA', count:45, size:[3,7],   speed:[0.2,0.7], life:[160,350] },
+      '迷茫':   { type:'fog',    color:'#B5C4D6', count:35, size:[15,40], speed:[0.1,0.3], life:[200,400] },
+      '平静':   { type:'ripple', color:'#C8BFD6', count:25, size:[20,60], speed:[0.3,0.8], life:[140,300] },
+      '难过':   { type:'rain',   color:'#A8B5C8', count:70, size:[1,3],   speed:[1.5,4.0], life:[40,100]  },
+      '无聊':   { type:'bubble', color:'#D8C8B8', count:40, size:[4,14],  speed:[0.2,0.6], life:[180,360] },
+      '期待':   { type:'star',   color:'#DDD0B8', count:50, size:[1,5],   speed:[0,0],      life:[80,200]  },
+    };
+
+    const DEFAULT_CONFIG = { type:'rise', color:'#C8BFD6', count:40, size:[3,6], speed:[0.2,0.8], life:[140,300] };
+
+    /** 获取对应情绪配置 */
+    function getParticleConfig(emotion) {
+      if (!emotion) return DEFAULT_CONFIG;
+      // 模糊匹配
+      for (const [key, cfg] of Object.entries(PARTICLE_CONFIGS)) {
+        if (emotion.includes(key) || key.includes(emotion)) return cfg;
+      }
+      return DEFAULT_CONFIG;
+    }
+
+    /** 创建单个粒子 */
+    function createParticle(cfg) {
+      const w = particleCanvas.width;
+      const h = particleCanvas.height;
+      const size = cfg.size[0] + Math.random() * (cfg.size[1] - cfg.size[0]);
+      const life = cfg.life[0] + Math.random() * (cfg.life[1] - cfg.life[0]);
+
+      const p = {
+        x: Math.random() * w,
+        y: cfg.type === 'rise' ? h + size : cfg.type === 'rain' ? -size : Math.random() * h,
+        size: size,
+        color: cfg.color,
+        life: life,
+        maxLife: life,
+        speed: cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]),
+        angle: cfg.type === 'scatter' ? Math.random() * Math.PI * 2 : (cfg.type === 'rain' ? Math.PI * 0.35 : 0),
+        vx: cfg.type === 'scatter' ? (Math.random() - 0.5) * 3 : (cfg.type === 'bubble' ? (Math.random() - 0.5) * 0.8 : 0),
+        type: cfg.type,
+        phase: Math.random() * Math.PI * 2,
+      };
+      return p;
+    }
+
+    /** 更新粒子状态 */
+    function updateParticle(p) {
+      p.life--;
+
+      switch (p.type) {
+        case 'rise':
+          p.y -= p.speed;
+          p.x += Math.sin(p.phase + p.life * 0.02) * 0.4;
+          break;
+        case 'scatter':
+          p.x += p.vx * p.speed;
+          p.y += (Math.sin(p.angle) * 0.5 - 0.3) * p.speed;
+          p.vx *= 0.995;
+          break;
+        case 'fall':
+          p.y += p.speed;
+          p.x += Math.sin(p.phase + p.life * 0.015) * 0.6;
+          break;
+        case 'fog':
+          p.size += 0.03;
+          p.x += Math.sin(p.phase + p.life * 0.01) * 0.3;
+          p.y -= p.speed * 0.1;
+          break;
+        case 'ripple':
+          p.size += p.speed * 0.8;
+          break;
+        case 'rain':
+          p.y += p.speed * 2;
+          p.x -= p.speed * 0.4;
+          break;
+        case 'bubble':
+          p.y -= p.speed;
+          p.x += Math.sin(p.phase + p.life * 0.03) * 0.7;
+          break;
+        case 'star':
+          // 原地闪烁
+          break;
+      }
+    }
+
+    /** 绘制粒子 */
+    function drawParticle(p) {
+      const alpha = Math.min(p.life / p.maxLife, 0.55);
+      ctx.globalAlpha = alpha;
+
+      switch (p.type) {
+        case 'rise':
+        case 'bubble':
+          // 带光晕的圆
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 2);
+          grad.addColorStop(0, p.color);
+          grad.addColorStop(1, 'transparent');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 2, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case 'scatter':
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.size;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + p.vx * 3, p.y + p.size * 1.5);
+          ctx.stroke();
+          break;
+        case 'fall':
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.size, p.size * 0.4, Math.sin(p.life * 0.05) * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case 'fog':
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case 'ripple':
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        case 'rain':
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.size;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - 6, p.y + 14);
+          ctx.stroke();
+          break;
+        case 'star':
+          if (Math.sin(p.phase + p.life * 0.15) > 0.3) {
+            const starGrad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 3);
+            starGrad.addColorStop(0, p.color);
+            starGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = starGrad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /** 动画循环 */
+    function particleLoop() {
+      if (!ctx || !particleCanvas) return;
+      ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+
+      // 补充粒子
+      const cfg = getParticleConfig(currentEmotionType);
+      const targetCount = cfg.count;
+      while (particles.length < targetCount) {
+        particles.push(createParticle(cfg));
+      }
+
+      // 更新 + 绘制
+      particles = particles.filter(p => {
+        updateParticle(p);
+        // 边界检查 & 生命周期
+        if (p.life <= 0) return false;
+        if (p.type === 'rise' && p.y < -50) return false;
+        if (p.type === 'rain' && p.y > particleCanvas.height + 50) return false;
+        if (p.type === 'fall' && p.y > particleCanvas.height + 50) return false;
+        if (p.type === 'bubble' && p.y < -50) return false;
+        return true;
+      });
+
+      particles.forEach(p => drawParticle(p));
+      particleRafId = requestAnimationFrame(particleLoop);
+    }
+
+    /** 启动粒子动画 */
+    function startParticles(emotion) {
+      currentEmotionType = emotion;
+      particles = [];
+      if (particleCanvas && ctx) {
+        resizeCanvas();
+        if (!particleRafId) {
+          particleRafId = requestAnimationFrame(particleLoop);
+        }
+      }
+    }
+
+    /** 停止粒子动画 */
+    function stopParticles() {
+      if (particleRafId) {
+        cancelAnimationFrame(particleRafId);
+        particleRafId = null;
+      }
+      particles = [];
+      if (ctx && particleCanvas) {
+        ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+      }
+    }
+
+    /** Canvas 尺寸适配 */
+    function resizeCanvas() {
+      if (!particleCanvas) return;
+      particleCanvas.width = window.innerWidth;
+      particleCanvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', function() {
+      if (particleRafId) resizeCanvas();
+    });
+
+    // ============================================================
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+
+    // 视图
+    const viewHome    = $('#view-home');
+    const viewResult  = $('#view-result');
+    const viewHistory = $('#view-history');
+
+    // 首页
+    const homeDate    = $('#home-date');
+    const emotionTags = $('#emotion-tags');
+    const customInput = $('#custom-emotion');
+    const btnGenerate = $('#btn-generate');
+    const btnGoHistory = $('#btn-go-history');
+
+    // 结果页
+    const resultDate  = $('#result-date');
+    const resultBadge = $('#result-emotion-badge');
+    const rxList      = $('#prescription-list');
+    const btnSavePoster = $('#btn-save-poster');
+    const btnNewRx    = $('#btn-new-rx');
+    const btnHistFromResult = $('#btn-history-from-result');
+
+    // 历史页
+    const historyList  = $('#history-list');
+    const historyEmpty = $('#history-empty');
+    const btnBackHome  = $('#btn-back-home');
+
+    // 设置
+    const settingsTrigger = $('#settings-trigger');
+    const settingsOverlay = $('#settings-overlay');
+    const apiKeyInput     = $('#api-key-input');
+    const btnSaveKey      = $('#btn-save-key');
+    const btnCloseSettings = $('#btn-close-settings');
+
+    // ==================== 工具函数 ====================
+
+    /** 获取当前日期字符串 */
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const weekdays = ['日','一','二','三','四','五','六'];
+      const w = weekdays[now.getDay()];
+      return `${y}.${m}.${d} 星期${w}`;
+    }
+
+    /** 获取本地存储的日期（页面级缓存） */
+    let currentDateStr = '';
+
+    // ==================== 视图切换 ====================
+
+    /** 切换到指定视图 */
+    function switchView(view) {
+      // 旧视图淡出
+      const currentView = document.querySelector('.view.active');
+      if (currentView && currentView !== view) {
+        currentView.classList.add('slide-out');
+        setTimeout(() => {
+          currentView.classList.remove('slide-out', 'active');
+        }, 280);
+      }
+
+      // 新视图淡入
+      setTimeout(() => {
+        if (currentView) currentView.classList.remove('active');
+        view.classList.add('active', 'slide-in');
+        setTimeout(() => view.classList.remove('slide-in'), 550);
+      }, currentView && currentView !== view ? 150 : 0);
+
+      // 粒子控制
+      if (view === viewResult) {
+        // 结果页：弹幕停止，粒子启动（由生成按钮触发 emotion）
+        stopDanmaku();
+      } else if (view === viewHome) {
+        stopParticles();
+        startDanmaku();
+        // 显示弹幕层
+        if (danmakuLayer) danmakuLayer.style.display = '';
+      } else {
+        stopParticles();
+        stopDanmaku();
+      }
+    }
+
+    // ==================== 首页逻辑 ====================
+
+    /** 初始化日期 */
+    function initDate() {
+      currentDateStr = getTodayStr();
+      homeDate.textContent = currentDateStr;
+      resultDate.textContent = currentDateStr;
+    }
+
+    /** 情绪标签点击 */
+    let selectedEmotion = '';
+    emotionTags.addEventListener('click', function(e) {
+      const tag = e.target.closest('.emotion-tag');
+      if (!tag) return;
+
+      // 切换选中状态
+      const wasSelected = tag.classList.contains('selected');
+      // 清除所有选中
+      $$('.emotion-tag').forEach(t => t.classList.remove('selected'));
+      // 如果之前没选中，现在选中
+      if (!wasSelected) {
+        tag.classList.add('selected');
+        selectedEmotion = tag.dataset.emotion;
+        customInput.value = ''; // 清除自定义输入
+      } else {
+        selectedEmotion = '';
+      }
+    });
+
+    /** 自定义输入时清除标签选中 */
+    customInput.addEventListener('input', function() {
+      if (this.value.trim()) {
+        $$('.emotion-tag').forEach(t => t.classList.remove('selected'));
+        selectedEmotion = '';
+      }
+    });
+
+    /** 获取用户当前选择的情绪 */
+    function getUserEmotion() {
+      if (selectedEmotion) return selectedEmotion;
+      const custom = customInput.value.trim();
+      if (custom) return custom;
+      return null;
+    }
+
+    // ==================== 结果页逻辑 ====================
+
+    /**
+     * 渲染处方到结果页
+     * @param {Object} prescription - 处方数据对象
+     * @param {string} emotion - 用户情绪
+     */
+    function renderPrescription(prescription, emotion) {
+      resultBadge.textContent = emotion;
+      // 缓存供海报使用
+      window._lastPrescription = prescription;
+
+      // 定义卡片配置
+      const cardDefs = [
+        { type: 'action', icon: '🏃', title: '今日行动', key: 'action', valueKey: 'suggestion' },
+        { type: 'music',  icon: '🎵', title: '适合的音乐', key: 'music', valueKey: 'name',
+          extraFn: (d) => d.artist ? `<span style="color:var(--color-text-sub);font-size:var(--text-small);"> — ${d.artist}</span>` : '' },
+        { type: 'movie',  icon: '🎬', title: '适合的电影', key: 'movie', valueKey: 'name' },
+        { type: 'walk',   icon: '🚶', title: '适合的散步路线', key: 'walk', valueKey: 'scene' },
+        { type: 'drink',  icon: '🍵', title: '适合的饮品', key: 'drink', valueKey: 'name' },
+        { type: 'quote',  icon: '💬', title: '一句', key: 'quote', valueKey: 'text',
+          extraFn: (d) => d.from ? `<div class="rx-card__from">—— ${d.from}</div>` : '' },
+      ];
+
+      let html = '';
+      cardDefs.forEach(def => {
+        const data = prescription[def.key];
+        if (!data) return;
+
+        const value = data[def.valueKey] || '';
+        const reason = data.reason || '';
+        const extra = def.extraFn ? def.extraFn(data) : '';
+
+        html += `
+          <div class="rx-card rx-card--${def.type}">
+            <div class="rx-card__icon">${def.icon}</div>
+            <div class="rx-card__title">${def.title}</div>
+            <div class="rx-card__content">${escapeHtml(value)}${extra}</div>
+            ${reason ? `<div class="rx-card__reason">${escapeHtml(reason)}</div>` : ''}
+          </div>
+        `;
+      });
+
+      rxList.innerHTML = html;
+    }
+
+    /** 简易 HTML 转义 */
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ==================== 模拟数据（阶段 2 预览用） ====================
+
+    const MOCK_PRESCRIPTION = {
+      action: {
+        suggestion: '今天去街角那家从未进过的书店，随手翻开一本书读第一章',
+        reason: '当你不知道该往哪走时，先让一本书替你做个小小的决定。不用读完，只是一个温柔的岔路口。'
+      },
+      music: {
+        name: '平凡之路',
+        artist: '朴树',
+        reason: '朴树花了十年才交出这首歌。十年前他说"生如夏花"，十年后他说"平凡才是唯一的答案"。今天适合听这种不急不慢的节奏，像是有人在跟你说——慢慢来，不着急。'
+      },
+      movie: {
+        name: '心灵奇旅',
+        reason: '皮克斯在这部片子里说了一句很轻却很重要的话：活着的火花不是目标，而是你准备好去生活的那一刻。今天如果你觉得找不到方向，Joe 和 22 会陪你。'
+      },
+      walk: {
+        scene: '傍晚沿着家附近那条种满梧桐的路，慢慢走，不看手机，数一数一路上有几家亮着灯的窗口',
+        reason: '梧桐叶的影子落在人行道上，一格一格的，像是时间被打散了。这样的散步不需要目的地——你只是走，让风替你整理思绪。'
+      },
+      drink: {
+        name: '热蜂蜜柠檬水',
+        reason: '甜和酸同时存在，暖的，不刺激。就像今天——不需要强烈的味道，只需要一杯可以捧在手里的温度。蜂蜜裹住柠檬的锋利，变成了一种温柔的酸。'
+      },
+      quote: {
+        text: '万物皆有裂痕，那是光照进来的地方。',
+        from: '莱昂纳德·科恩《Anthem》',
+        reason: '科恩写这首歌的时候已经老了。他知道不完美才是常态，而裂缝恰恰是光唯一能进来的地方。今天这句送给你——你不需要完美。'
+      }
+    };
+
+    // ============================================================
+    //  模块 3：DeepSeek API 调用
+    // ============================================================
+
+    const DEEPSEEK_API = 'https://api.deepseek.com/v1/chat/completions';
+    const DEEPSEEK_MODEL = 'deepseek-chat';
+
+    /** 获取保存的 API Key */
+    function getApiKey() {
+      return localStorage.getItem('rx_api_key') || '';
+    }
+
+    /** 保存 API Key */
+    function saveApiKey(key) {
+      localStorage.setItem('rx_api_key', key.trim());
+    }
+
+    /** AI System Prompt */
+    function buildSystemPrompt() {
+      return `你是一位温暖、有品味、善于感性表达的生活策展人。用户会告诉你 TA 当前的情绪状态。
+
+请为 TA 生成一份"今日生活方式处方"，用温柔、治愈、走心的语气。
+
+⚠️ 核心要求：每一项推荐都必须附带一段感性的"理由"，解释为什么这个推荐适合当下的 TA。
+理由可以围绕：情绪共鸣、作品背后的故事、创作者的生平、歌词/旋律的意境、画面感、文化记忆等角度展开。
+每条理由控制在 2-4 句话，有温度，不空洞。
+
+具体要求：
+1. 今日行动建议：一件具体、可执行的小事 + 为什么这件小事能疗愈此刻的你
+2. 适合的音乐：1 首真实存在的歌曲（歌名+歌手）+ 推荐理由（如：歌词说了什么、旋律给人什么感受、歌手的经历/创作背景、这首歌和你的情绪如何呼应）
+3. 适合的电影：1 部真实存在的电影 + 推荐理由（如：影片中的某段情节/某个角色/某种氛围如何治愈你）
+4. 适合的散步路线：描述一个具体的散步场景 + 为什么这样的场景契合你此刻的心境
+5. 适合的饮品：推荐一款饮品 + 推荐理由（如：味道唤起的记忆、温度带来的感受、调制过程的仪式感）
+6. 一句台词/句子：出自电影、书籍、歌词、诗歌，或你创作的句子 + 这句话为何在此刻送给 TA（出处背景 / 读懂它时的感受）
+
+请严格按照以下 JSON 格式输出，不要包含任何其他文字：
+{
+  "action": {"suggestion": "行动建议内容", "reason": "推荐理由"},
+  "music": {"name": "真实歌曲名", "artist": "歌手名", "reason": "推荐理由"},
+  "movie": {"name": "真实电影名", "reason": "推荐理由"},
+  "walk": {"scene": "散步场景描述", "reason": "推荐理由"},
+  "drink": {"name": "饮品名", "reason": "推荐理由"},
+  "quote": {"text": "台词或句子内容", "from": "出处（书名/电影名/作者）", "reason": "推荐理由"}
+}`;
+    }
+
+    /** 调用 DeepSeek API */
+    async function callDeepSeek(emotion) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        throw new Error('NO_KEY');
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000); // 20s 超时
+
+      try {
+        const response = await fetch(DEEPSEEK_API, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: DEEPSEEK_MODEL,
+            messages: [
+              { role: 'system', content: buildSystemPrompt() },
+              { role: 'user', content: `我现在的情绪是：${emotion}` }
+            ],
+            temperature: 0.8,
+            max_tokens: 1500,
+            response_format: { type: 'json_object' },
+          }),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeout);
+
+        if (response.status === 401) {
+          throw new Error('INVALID_KEY');
+        }
+        if (response.status === 402) {
+          throw new Error('NO_BALANCE');
+        }
+        if (!response.ok) {
+          throw new Error('API_ERROR');
+        }
+
+        const data = await response.json();
+        const content = data.choices?.[0]?.message?.content;
+
+        if (!content) {
+          throw new Error('EMPTY_RESPONSE');
+        }
+
+        // 尝试解析 JSON
+        let prescription;
+        try {
+          prescription = JSON.parse(content);
+        } catch (e) {
+          // 尝试从内容中提取 JSON
+          const jsonMatch = content.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            prescription = JSON.parse(jsonMatch[0]);
+          } else {
+            throw new Error('PARSE_ERROR');
+          }
+        }
+
+        return prescription;
+
+      } catch (err) {
+        clearTimeout(timeout);
+        if (err.name === 'AbortError') {
+          throw new Error('TIMEOUT');
+        }
+        if (err.message.startsWith('NO_KEY') || err.message.startsWith('INVALID_KEY') ||
+            err.message.startsWith('NO_BALANCE') || err.message.startsWith('API_ERROR') ||
+            err.message.startsWith('EMPTY_RESPONSE') || err.message.startsWith('PARSE_ERROR') ||
+            err.message.startsWith('TIMEOUT')) {
+          throw err;
+        }
+        // 网络错误
+        throw new Error('NETWORK');
+      }
+    }
+
+    /** 错误码 → 用户提示 */
+    function getErrorMessage(code) {
+      const messages = {
+        'NO_KEY':     '🔑 请先设置 API Key（点击右下角齿轮）',
+        'INVALID_KEY':'🔑 API Key 好像不对，去设置里检查一下~',
+        'NO_BALANCE': '💰 DeepSeek 账户余额用完了，去官网充值一下（最低 ¥10）',
+        'TIMEOUT':    '⏳ AI 今天有点慢，换个时间再试试吧~',
+        'NETWORK':    '🌐 网络好像不太稳定，检查一下网络再试一次~',
+        'PARSE_ERROR':'🤖 AI 返回的内容格式有点怪，再试一次？',
+        'EMPTY_RESPONSE':'🤖 AI 没有返回内容，再试一次？',
+        'API_ERROR':  '💫 出了点小意外，再试一次看看~',
+      };
+      return messages[code] || '💫 出了点小意外，刷新页面再试试~';
+    }
+
+    // ==================== 生成按钮（阶段 3：真实 API 调用） ====================
+    btnGenerate.addEventListener('click', async function() {
+      const emotion = getUserEmotion();
+      if (!emotion) {
+        alert('请先选择一个情绪标签，或者写下你此刻的心情~');
+        return;
+      }
+
+      // 切换到结果页，显示加载状态
+      resultBadge.textContent = emotion;
+      rxList.innerHTML = `
+        <div class="loading-spinner">
+          <div class="loading-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <p style="color:var(--color-text-sub);font-size:var(--text-small);">正在为你调配今日处方...</p>
+        </div>
+      `;
+      switchView(viewResult);
+      startParticles(emotion);
+
+      try {
+        const prescription = await callDeepSeek(emotion);
+        renderPrescription(prescription, emotion);
+      } catch (err) {
+        const errorCode = err.message || 'API_ERROR';
+        rxList.innerHTML = `
+          <div style="text-align:center;padding:var(--space-3xl) var(--space-xl);">
+            <div style="font-size:36px;margin-bottom:var(--space-md);">🫧</div>
+            <p style="color:var(--color-text-sub);font-size:var(--text-body);line-height:1.8;">
+              ${getErrorMessage(errorCode)}
+            </p>
+            <button class="btn btn-secondary" style="margin-top:var(--space-lg);" onclick="location.reload()">
+              🔄 刷新页面再试
+            </button>
+          </div>
+        `;
+        stopParticles();
+      }
+    });
+
+    // ==================== 页面导航 ====================
+
+    btnGoHistory.addEventListener('click', function() {
+      renderHistoryList();
+      switchView(viewHistory);
+    });
+
+    btnHistFromResult.addEventListener('click', function() {
+      renderHistoryList();
+      switchView(viewHistory);
+    });
+
+    btnBackHome.addEventListener('click', function() {
+      switchView(viewHome);
+    });
+
+    btnNewRx.addEventListener('click', function() {
+      // 回到首页，重置状态
+      $$('.emotion-tag').forEach(t => t.classList.remove('selected'));
+      selectedEmotion = '';
+      customInput.value = '';
+      stopParticles();
+      switchView(viewHome);
+    });
+
+    // ============================================================
+    //  模块 4：海报生成系统
+    // ============================================================
+
+    /** 情绪 → 海报配色主题 */
+    const POSTER_THEMES = {
+      '开心':   { bg:'#FFFBF2', accent:'#E8C97A', title:'#C4A050', border:'#E8D5A8', tag:'#E8C97A', tagText:'#fff', quoteBg:'#FFF8E8' },
+      '焦虑':   { bg:'#F7F5FA', accent:'#8E8BA0', title:'#6B6880', border:'#C8C4D6', tag:'#8E8BA0', tagText:'#fff', quoteBg:'#F4F2F8' },
+      '疲惫':   { bg:'#F6F8F5', accent:'#9CAFAA', title:'#6B8A7E', border:'#C4D8CE', tag:'#9CAFAA', tagText:'#fff', quoteBg:'#F2F6F3' },
+      '迷茫':   { bg:'#F5F7FA', accent:'#B5C4D6', title:'#7A8EA0', border:'#CDD8E4', tag:'#B5C4D6', tagText:'#fff', quoteBg:'#F2F5F9' },
+      '平静':   { bg:'#F8F6FA', accent:'#C8BFD6', title:'#8B80A0', border:'#D8D0E4', tag:'#C8BFD6', tagText:'#fff', quoteBg:'#F5F2F8' },
+      '难过':   { bg:'#F6F7F9', accent:'#A8B5C8', title:'#6B7A90', border:'#C8D0DC', tag:'#A8B5C8', tagText:'#fff', quoteBg:'#F2F4F7' },
+      '无聊':   { bg:'#FBF8F4', accent:'#D8C8B8', title:'#A09078', border:'#E4D8C8', tag:'#D8C8B8', tagText:'#fff', quoteBg:'#F8F4EE' },
+      '期待':   { bg:'#FDF8F5', accent:'#DDD0B8', title:'#B8A080', border:'#E8DDCC', tag:'#DDD0B8', tagText:'#fff', quoteBg:'#FAF4EC' },
+    };
+    const DEFAULT_POSTER_THEME = { bg:'#F9F7F4', accent:'#C4A882', title:'#4A4458', border:'#E8E4DF', tag:'#C4A882', tagText:'#fff', quoteBg:'#F7F4F0' };
+
+    /** 匹配海报主题 */
+    function getPosterTheme(emotion) {
+      if (!emotion) return DEFAULT_POSTER_THEME;
+      for (const [key, theme] of Object.entries(POSTER_THEMES)) {
+        if (emotion.includes(key) || key.includes(emotion)) return theme;
+      }
+      return DEFAULT_POSTER_THEME;
+    }
+
+    /** 加载 html2canvas（动态 CDN） */
+    let html2canvasReady = false;
+    let html2canvasLoading = false;
+
+    function loadHtml2canvas() {
+      return new Promise((resolve, reject) => {
+        if (html2canvasReady && window.html2canvas) { resolve(window.html2canvas); return; }
+        if (html2canvasLoading) {
+          // 已在加载中，轮询等待
+          const check = setInterval(() => {
+            if (html2canvasReady && window.html2canvas) { clearInterval(check); resolve(window.html2canvas); }
+          }, 200);
+          return;
+        }
+        html2canvasLoading = true;
+        const script = document.createElement('script');
+        script.src = 'https://html2canvas.hertzen.com/dist/html2canvas.min.js';
+        script.onload = function() {
+          html2canvasReady = true;
+          html2canvasLoading = false;
+          resolve(window.html2canvas);
+        };
+        script.onerror = function() {
+          html2canvasLoading = false;
+          reject(new Error('CDN_LOAD_FAIL'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    /** 生成海报 HTML */
+    function buildPosterHTML(prescription, emotion, theme) {
+      const cardDefs = [
+        { icon:'🏃', title:'今日行动', key:'action', valueKey:'suggestion' },
+        { icon:'🎵', title:'适合的音乐', key:'music', valueKey:'name', sub: d => d.artist ? ` — ${d.artist}` : '' },
+        { icon:'🎬', title:'适合的电影', key:'movie', valueKey:'name' },
+        { icon:'🚶', title:'适合的散步路线', key:'walk', valueKey:'scene' },
+        { icon:'🍵', title:'适合的饮品', key:'drink', valueKey:'name' },
+      ];
+
+      let itemsHTML = '';
+      cardDefs.forEach(def => {
+        const data = prescription[def.key];
+        if (!data) return;
+        const value = data[def.valueKey] || '';
+        const reason = data.reason || '';
+        const sub = def.sub ? def.sub(data) : '';
+        itemsHTML += `
+          <div class="poster-item" style="border-left-color:${theme.border};">
+            <div class="poster-item__icon">${def.icon}</div>
+            <div class="poster-item__title" style="color:${theme.title};">${def.title}</div>
+            <div class="poster-item__content">${escapeHtml(value)}${sub}</div>
+            ${reason ? `<div class="poster-item__reason">${escapeHtml(reason)}</div>` : ''}
+          </div>`;
+      });
+
+      // 台词区
+      const quote = prescription.quote;
+      let quoteHTML = '';
+      if (quote && quote.text) {
+        quoteHTML = `
+          <div class="poster-quote-block" style="background:${theme.quoteBg};border-radius:12px;">
+            <div class="poster-quote-text" style="color:${theme.title};">"${escapeHtml(quote.text)}"</div>
+            ${quote.from ? `<div class="poster-quote-from">—— ${escapeHtml(quote.from)}</div>` : ''}
+          </div>`;
+      }
+
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+
+      return `
+        <p class="poster-date">${dateStr}</p>
+        <h2 class="poster-title" style="color:${theme.title};">今天适合你的<br>生活方式处方</h2>
+        <div class="poster-ornament">— ✦ —</div>
+        <div class="poster-emotion">
+          <span style="background:${theme.tag};color:${theme.tagText};">${escapeHtml(emotion)}</span>
+        </div>
+        ${itemsHTML}
+        ${quoteHTML}
+        <div class="poster-footer">
+          每天，给自己一剂温柔的处方<br>
+          <span style="font-size:11px;opacity:0.6;">今天适合你的生活方式处方</span>
+        </div>`;
+    }
+
+    /** 保存海报 */
+    btnSavePoster.addEventListener('click', async function() {
+      // 检查结果页是否有内容
+      if (!rxList.children.length || rxList.querySelector('.loading-spinner')) {
+        alert('请先生成一份处方~');
+        return;
+      }
+
+      const overlay = document.getElementById('poster-saving-overlay');
+      overlay.classList.add('active');
+
+      try {
+        const html2canvas = await loadHtml2canvas();
+
+        // 获取当前处方数据和情绪
+        const emotion = resultBadge.textContent || '';
+        const theme = getPosterTheme(emotion);
+
+        // 从渲染的卡片中重建处方数据（简化：从页面已有内容重新读取）
+        // 实际上我们缓存了最后一次渲染的数据
+        const posterEl = document.getElementById('poster-container');
+        posterEl.style.background = theme.bg;
+        posterEl.innerHTML = buildPosterHTML(window._lastPrescription || MOCK_PRESCRIPTION, emotion, theme);
+        posterEl.style.left = '0';
+        posterEl.style.top = '0';
+        posterEl.style.zIndex = '-1';
+
+        const canvas = await html2canvas(posterEl, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: theme.bg,
+        });
+
+        // 恢复隐藏
+        posterEl.style.left = '-9999px';
+
+        // 触发下载
+        const link = document.createElement('a');
+        const now = new Date();
+        const filename = `生活方式处方_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.png`;
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        overlay.classList.remove('active');
+
+      } catch (err) {
+        overlay.classList.remove('active');
+        console.error('海报生成失败:', err);
+        if (err.message === 'CDN_LOAD_FAIL') {
+          alert('🌐 海报组件加载失败，请检查网络连接后刷新页面~');
+        } else {
+          alert('💫 海报生成出了点意外，再试一次吧~');
+        }
+      }
+    });
+
+    // ==================== 历史页（阶段 5 完整接入） ====================
+
+    function renderHistoryList() {
+      // 阶段 2：展示空状态。阶段 5 接入真实数据
+      historyList.innerHTML = '';
+      historyList.style.display = 'none';
+      historyEmpty.style.display = 'block';
+    }
+
+    // ==================== 设置面板 ====================
+
+    settingsTrigger.addEventListener('click', function() {
+      loadApiKeyToInput();
+      settingsOverlay.classList.add('open');
+    });
+
+    btnCloseSettings.addEventListener('click', function() {
+      settingsOverlay.classList.remove('open');
+    });
+
+    settingsOverlay.addEventListener('click', function(e) {
+      if (e.target === settingsOverlay) {
+        settingsOverlay.classList.remove('open');
+      }
+    });
+
+    /** 加载 Key 到输入框 */
+    function loadApiKeyToInput() {
+      const key = getApiKey();
+      apiKeyInput.value = key;
+    }
+
+    /** 保存 Key 按钮 */
+    btnSaveKey.addEventListener('click', function() {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        alert('请输入 API Key~');
+        return;
+      }
+      if (!key.startsWith('sk-')) {
+        alert('API Key 格式不太对，应该以 sk- 开头哦~');
+        return;
+      }
+      saveApiKey(key);
+      settingsOverlay.classList.remove('open');
+      // 微反馈
+      showToast('✅ API Key 已保存');
+    });
+
+    /** 简易 Toast 提示 */
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.textContent = msg;
+      Object.assign(toast.style, {
+        position: 'fixed',
+        bottom: '80px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        background: 'var(--color-text)',
+        color: '#fff',
+        padding: '10px 24px',
+        borderRadius: 'var(--radius-full)',
+        fontSize: 'var(--text-small)',
+        zIndex: '999',
+        opacity: '0',
+        transition: 'opacity 0.3s ease',
+        pointerEvents: 'none',
+      });
+      document.body.appendChild(toast);
+      requestAnimationFrame(() => { toast.style.opacity = '1'; });
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
+      }, 2000);
+    }
+
+    // ==================== 键盘快捷键 ====================
+
+    document.addEventListener('keydown', function(e) {
+      // ESC 关闭设置面板
+      if (e.key === 'Escape' && settingsOverlay.classList.contains('open')) {
+        settingsOverlay.classList.remove('open');
+      }
+    });
+
+    // ==================== 初始化 ====================
+    function init() {
+      initDate();
+      startDanmaku();
+      resizeCanvas();
+
+      // 首次使用：自动弹出设置面板引导输入 API Key
+      if (!getApiKey()) {
+        setTimeout(() => {
+          settingsOverlay.classList.add('open');
+        }, 1500);
+      }
+    }
+    init();
+
+  })();
+  </script>
+</body>
+</html>
