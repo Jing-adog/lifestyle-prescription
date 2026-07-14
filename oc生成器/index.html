@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文字 OC 生成器</title>
+<style>
+/* ============================================================
+   CSS 变量
+   ============================================================ */
+:root {
+  --bg-primary: #0a0e17; --bg-secondary: #13182b;
+  --bg-card: rgba(20,25,45,0.85); --bg-card-back: #1a1040;
+  --text-primary: #e0d8c8; --text-secondary: #8a8478; --text-accent: #d4a853;
+  --accent: #c9a050; --accent-glow: rgba(201,160,80,0.4); --accent-light: rgba(201,160,80,0.15);
+  --accent-secondary: #7b5ea7; --accent-secondary-glow: rgba(123,94,167,0.3);
+  --success: #4a9c5d; --danger: #c0392b;
+  --glass-bg: rgba(255,255,255,0.03); --glass-border: rgba(255,255,255,0.08);
+  --glass-bg-hover: rgba(255,255,255,0.06);
+  --card-radius: 12px; --btn-radius: 24px; --container-max: 1000px;
+  --duration-flip: 0.6s; --duration-fast: 0.2s; --duration-normal: 0.4s; --duration-slow: 0.8s;
+  --ease-flip: cubic-bezier(0.4,0,0.2,1); --ease-spring: cubic-bezier(0.34,1.56,0.64,1);
+  --ease-bounce: cubic-bezier(0.68,-0.55,0.265,1.55); --ease-smooth: cubic-bezier(0.4,0,0.2,1);
+  --font-title: 'Georgia','SimSun','STSong',serif;
+  --font-body: 'Microsoft YaHei','PingFang SC','Hiragino Sans GB',sans-serif;
+  --font-magic: 'Georgia','KaiTi','STKaiti',serif;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.25rem; --text-xl: 1.75rem; --text-2xl: 2.5rem;
+}
+
+/* ============================================================
+   Reset & 基础
+   ============================================================ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{
+  font-family:var(--font-body);
+  background:linear-gradient(135deg,#0a0e17 0%,#1a1a2e 50%,#16213e 100%);
+  background-size:400% 400%;animation:bgShift 20s ease-in-out infinite;
+  color:var(--text-primary);min-height:100vh;overflow-x:hidden;position:relative;
+}
+@keyframes bgShift{0%,100%{background-position:0% 50%}25%{background-position:100% 0%}50%{background-position:100% 100%}75%{background-position:0% 100%}}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--glass-border);border-radius:3px}
+
+/* ============================================================
+   粒子 Canvas
+   ============================================================ */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ============================================================
+   主布局
+   ============================================================ */
+#app-container{position:relative;z-index:1;max-width:var(--container-max);margin:0 auto;padding:20px 24px;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.app-header{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 0;margin-bottom:8px}
+.app-title{font-family:var(--font-title);font-size:var(--text-xl);color:var(--text-accent);text-shadow:0 0 20px var(--accent-glow);animation:titleGlow 3s ease-in-out infinite}
+@keyframes titleGlow{0%,100%{text-shadow:0 0 20px var(--accent-glow)}50%{text-shadow:0 0 30px var(--accent-glow),0 0 80px var(--accent-glow)}}
+.app-header-btn{font-size:var(--text-sm);color:var(--text-secondary);background:var(--glass-bg);border:1px solid var(--glass-border);padding:8px 16px;border-radius:var(--btn-radius);cursor:pointer;transition:all var(--duration-fast) var(--ease-smooth)}
+.app-header-btn:hover{color:var(--text-primary);background:var(--glass-bg-hover);border-color:var(--accent-glow)}
+.main-stage{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding-top:8px}
+.stage-section{width:100%;display:none}
+.stage-section.active{display:flex;flex-direction:column;align-items:center}
+
+/* ============================================================
+   按钮系统
+   ============================================================ */
+.btn-primary{
+  font-size:var(--text-lg);color:#1a1040;
+  background:linear-gradient(135deg,#d4a853 0%,#e8c97a 50%,#c9953e 100%);
+  border:none;padding:14px 40px;border-radius:var(--btn-radius);cursor:pointer;
+  font-weight:600;letter-spacing:0.05em;
+  transition:all var(--duration-normal) var(--ease-spring);
+  box-shadow:0 4px 20px var(--accent-glow);
+}
+.btn-primary:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 8px 32px var(--accent-glow)}
+.btn-primary:active{transform:scale(0.97);transition:all 0.1s var(--ease-smooth)}
+.btn-primary:disabled{background:#3a3a4a;color:#6a6a7a;cursor:not-allowed;box-shadow:none;transform:none}
+.btn-primary.locked{background:#3a3a4a;color:#6a6a7a;cursor:default;box-shadow:none}
+.btn-primary.locked:hover{transform:none;box-shadow:none}
+.btn-primary.ready{background:linear-gradient(135deg,#d4a853 0%,#e8c97a 50%,#c9953e 100%);color:#1a1040;cursor:pointer;box-shadow:0 4px 20px var(--accent-glow)}
+.btn-primary.pulse{animation:btnPulse 2s ease-in-out infinite}
+@keyframes btnPulse{0%,100%{box-shadow:0 4px 20px var(--accent-glow)}50%{box-shadow:0 4px 40px var(--accent-glow),0 0 80px rgba(201,160,80,0.3)}}
+.btn-secondary{
+  font-size:var(--text-base);color:var(--text-accent);background:transparent;
+  border:1px solid var(--accent-glow);padding:10px 28px;border-radius:var(--btn-radius);cursor:pointer;
+  transition:all var(--duration-fast) var(--ease-smooth);
+}
+.btn-secondary:hover{background:var(--accent-light);border-color:var(--accent);transform:translateY(-1px)}
+.btn-secondary:active{transform:scale(0.97)}
+.btn-secondary:disabled{color:#5a5a6a;border-color:rgba(255,255,255,0.05);cursor:not-allowed;transform:none}
+.btn-secondary:disabled:hover{background:transparent;border-color:rgba(255,255,255,0.05);transform:none}
+.btn-small{
+  font-size:var(--text-sm);color:var(--text-secondary);background:var(--glass-bg);
+  border:1px solid var(--glass-border);padding:6px 16px;border-radius:var(--btn-radius);cursor:pointer;
+  transition:all var(--duration-fast) var(--ease-smooth);
+}
+.btn-small:hover{color:var(--text-primary);background:var(--glass-bg-hover);border-color:var(--text-accent)}
+.btn-flavor{
+  font-size:var(--text-sm);color:var(--text-secondary);background:var(--glass-bg);
+  border:1px solid var(--accent-secondary-glow);padding:8px 18px;border-radius:var(--btn-radius);cursor:pointer;
+  transition:all var(--duration-fast) var(--ease-smooth);
+}
+.btn-flavor:hover{color:#c9b8e0;background:rgba(123,94,167,0.15);border-color:var(--accent-secondary)}
+.btn-flavor:active{transform:scale(0.95);background:rgba(123,94,167,0.25)}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+
+/* ============================================================
+   标签
+   ============================================================ */
+.tag{display:inline-flex;align-items:center;font-size:var(--text-xs);color:var(--text-accent);background:rgba(201,160,80,0.1);border:1px solid rgba(201,160,80,0.25);padding:4px 12px;border-radius:20px;animation:tagAppear var(--duration-normal) var(--ease-spring)}
+@keyframes tagAppear{0%{opacity:0;transform:scale(0.5) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.tag-group{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+/* ============================================================
+   Toast
+   ============================================================ */
+#toast-container{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{pointer-events:auto;font-size:var(--text-sm);color:var(--text-primary);background:var(--bg-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--glass-border);padding:12px 24px;border-radius:var(--btn-radius);box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:toastIn var(--duration-normal) var(--ease-spring),toastOut var(--duration-normal) var(--ease-smooth) 2.2s forwards;max-width:400px}
+.toast.success{border-color:rgba(74,156,93,0.4)}.toast.warning{border-color:rgba(201,160,80,0.4)}
+@keyframes toastIn{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{0%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+
+/* ============================================================
+   卡片基础
+   ============================================================ */
+.glass-card{background:var(--bg-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--glass-border);border-radius:var(--card-radius);box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+
+/* ============================================================
+   光环预览区
+   ============================================================ */
+#silhouette-zone{width:100%;max-width:500px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.silhouette-stage{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.silhouette-halo{position:relative;width:180px;height:180px;display:flex;align-items:center;justify-content:center}
+.silhouette-glow-ring{
+  position:absolute;width:160px;height:160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(201,160,80,0.2) 0%,rgba(201,160,80,0.05) 45%,transparent 70%);
+  transition:all var(--duration-slow) var(--ease-smooth);
+  animation:glowPulse 3s ease-in-out infinite;
+}
+@keyframes glowPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.silhouette-halo[data-clarity="0"] .silhouette-glow-ring{opacity:0.15}
+.silhouette-halo[data-clarity="1"] .silhouette-glow-ring{opacity:0.3}
+.silhouette-halo[data-clarity="2"] .silhouette-glow-ring{opacity:0.45}
+.silhouette-halo[data-clarity="3"] .silhouette-glow-ring{opacity:0.6}
+.silhouette-halo[data-clarity="4"] .silhouette-glow-ring{opacity:0.75}
+.silhouette-halo[data-clarity="5"] .silhouette-glow-ring{opacity:0.88}
+.silhouette-halo[data-clarity="6"] .silhouette-glow-ring{opacity:1;background:radial-gradient(circle,rgba(255,210,140,0.35) 0%,rgba(201,160,80,0.12) 45%,transparent 70%)}
+.halo-inner-icon{position:relative;z-index:1;font-size:64px;opacity:0.5;transition:all var(--duration-slow);pointer-events:none}
+.silhouette-halo[data-clarity="6"] .halo-inner-icon{opacity:0.9;filter:drop-shadow(0 0 12px rgba(201,160,80,0.5))}
+.preview-tags{min-height:28px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.preview-impression{font-family:var(--font-magic);font-size:var(--text-base);color:var(--text-primary);text-align:center;font-style:italic;line-height:1.6;min-height:48px;max-width:380px;opacity:0;transform:translateY(8px);transition:all var(--duration-normal) var(--ease-smooth)}
+.preview-impression.visible{opacity:1;transform:translateY(0)}
+.preview-tendency{font-size:var(--text-xs);color:var(--text-accent);text-align:center;min-height:20px;opacity:0.7}
+
+/* ============================================================
+   命运卡牌系统 — 堆叠牌堆 + 弧形展开 + 飞出放大
+   ============================================================ */
+#card-table{
+  width:100%;height:400px;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  perspective:1200px;perspective-origin:50% 55%;
+  margin:120px auto 200px;
+}
+#card-table.fanned{height:480px;margin:120px auto 200px}
+
+/* 单张卡牌 — 居中定位 */
+.card-container{
+  position:absolute;
+  left:50%;margin-left:-65px; /* 居中 */
+  bottom:50px;
+  width:130px;height:175px;
+  /* 弧形支点在卡牌下方 */
+  transform-origin:50% calc(100% + 50px);
+  cursor:pointer;
+  perspective:800px;
+  transition:transform 0.6s cubic-bezier(0.25,0.1,0.1,1.0),opacity 0.4s,filter 0.4s;
+  z-index:1;
+}
+
+/* 堆叠状态 */
+.card-container.stacked:nth-child(1){transform:rotate(-5deg) translateY(8px);z-index:1}
+.card-container.stacked:nth-child(2){transform:rotate(-3deg) translateY(4px);z-index:2}
+.card-container.stacked:nth-child(3){transform:rotate(-1deg) translateY(2px);z-index:4}
+.card-container.stacked:nth-child(4){transform:rotate(1deg) translateY(2px);z-index:5}
+.card-container.stacked:nth-child(5){transform:rotate(3deg) translateY(4px);z-index:3}
+.card-container.stacked:nth-child(6){transform:rotate(5deg) translateY(8px);z-index:1}
+
+/* 弧形展开 — 扇形位置 */
+#card-table.fanned .card-container{
+  transition:transform 0.55s var(--ease-spring),opacity 0.4s,filter 0.4s;
+}
+#card-table.fanned .card-container:nth-child(1){transform:rotate(-54deg)}
+#card-table.fanned .card-container:nth-child(2){transform:rotate(-33deg)}
+#card-table.fanned .card-container:nth-child(3){transform:rotate(-12deg)}
+#card-table.fanned .card-container:nth-child(4){transform:rotate(9deg)}
+#card-table.fanned .card-container:nth-child(5){transform:rotate(30deg)}
+#card-table.fanned .card-container:nth-child(6){transform:rotate(51deg)}
+
+/* hover — 仅置于最上层，不位移 */
+#card-table.fanned .card-container:not(.active){transition:transform 0.55s var(--ease-spring),opacity 0.4s,filter 0.4s}
+#card-table.fanned .card-container:not(.active):hover{z-index:30 !important}
+
+/* === 飞出放大 === */
+.card-container.active{
+  transform:translateY(-90px) scale(1.55) !important;
+  z-index:50 !important;
+  transition:transform 0.45s var(--ease-spring),opacity 0.3s,filter 0.3s !important;
+}
+/* 其他卡牌变暗 */
+#card-table.has-active .card-container:not(.active){
+  opacity:0.3;filter:brightness(0.45);
+  transition:opacity 0.35s,filter 0.35s;
+}
+
+/* 卡牌 3D 翻转 */
+.card-inner{position:relative;width:100%;height:100%;transition:transform var(--duration-flip) var(--ease-flip);transform-style:preserve-3d}
+.card-container.flipped .card-inner{transform:rotateY(180deg)}
+
+.card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--card-radius);display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+/* 卡牌背面 */
+.card-back{
+  background:linear-gradient(135deg,#1a1040 0%,#251850 50%,#1a1040 100%);
+  border:2px solid rgba(201,160,80,0.3);box-shadow:0 4px 16px rgba(0,0,0,0.4);
+  gap:8px;padding:12px;
+}
+.card-back-icon{font-size:28px;opacity:0.7}
+.card-back-label{font-size:var(--text-xs);color:var(--text-accent);letter-spacing:0.05em;text-align:center}
+.card-back-badge{font-size:10px;color:var(--text-accent);background:rgba(201,160,80,0.15);padding:2px 8px;border-radius:10px;margin-top:4px;display:none}
+.card-container.answered .card-back-badge{display:block}
+
+/* 卡牌正面 */
+.card-front{
+  background:var(--bg-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:2px solid rgba(201,160,80,0.4);box-shadow:0 4px 24px rgba(0,0,0,0.5);
+  transform:rotateY(180deg);overflow-y:auto;
+  display:flex;flex-direction:column;
+}
+.card-back-btn{
+  position:sticky;top:0;z-index:10;align-self:flex-end;
+  margin-bottom:4px;flex-shrink:0;
+}
+.card-front .card-options{flex-shrink:0;padding:0 10px}
+.card-front .card-custom-input{width:calc(100% - 20px);flex-shrink:0;font-size:10px;color:var(--text-primary);background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:8px;padding:4px 8px;margin:4px 10px;outline:none;font-family:var(--font-body)}
+.card-front .card-opt-max-hint{padding:0 10px}
+.card-front .card-opt-max-hint{font-size:9px;color:var(--danger);text-align:center;display:none;width:100%;flex-shrink:0}
+
+/* active 放大时卡牌加高 */
+.card-container.active{height:200px !important}
+.card-container.active .card-front{overflow-y:auto}
+.card-options{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.card-opt{
+  font-size:10px;color:var(--text-secondary);background:var(--glass-bg);
+  border:1px solid var(--glass-border);padding:3px 8px;border-radius:12px;cursor:pointer;
+  transition:all var(--duration-fast) var(--ease-smooth);white-space:nowrap;
+}
+.card-opt:hover{border-color:var(--accent);color:var(--text-primary);background:var(--accent-light)}
+.card-opt.selected{border-color:var(--accent);color:#1a1040;background:var(--accent);font-weight:600}
+.card-custom-input{width:100%;font-size:10px;color:var(--text-primary);background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:8px;padding:4px 8px;margin-top:4px;outline:none;font-family:var(--font-body)}
+.card-custom-input:focus{border-color:var(--accent)}
+.card-opt-max-hint{font-size:9px;color:var(--danger);text-align:center;display:none;width:100%}
+
+/* 牌堆提示 */
+.stack-hint{position:absolute;bottom:6px;font-size:11px;color:var(--text-secondary);pointer-events:none;opacity:0.7;transition:opacity 0.3s;text-align:center;width:100%;left:0}
+#card-table.fanned .stack-hint{opacity:0}
+/* ============================================================
+   诞生结果区
+   ============================================================ */
+#birth-result{width:100%;max-width:650px;display:none;flex-direction:column;gap:16px}
+#birth-result.active{display:flex}
+.result-card{background:var(--bg-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(201,160,80,0.2);border-radius:var(--card-radius);padding:20px 24px;animation:cardDrop 0.6s var(--ease-bounce) both}
+@keyframes cardDrop{0%{opacity:0;transform:translateY(-40px)}100%{opacity:1;transform:translateY(0)}}
+.result-name{font-family:var(--font-title);font-size:var(--text-2xl);color:var(--text-accent);text-align:center}
+.result-name-meaning{font-size:var(--text-xs);color:var(--text-secondary);text-align:center;margin-top:4px}
+.result-oneliner{font-family:var(--font-magic);font-size:var(--text-lg);color:var(--text-primary);text-align:center;font-style:italic;line-height:1.6}
+.result-bio{font-size:var(--text-sm);color:var(--text-primary);line-height:1.9;text-align:justify}
+.result-profile{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:var(--text-sm)}
+.result-profile dt{color:var(--text-secondary)}.result-profile dd{color:var(--text-primary)}
+
+/* ============================================================
+   细化模块
+   ============================================================ */
+#refine-modules{width:100%;max-width:650px;display:none;flex-direction:column;gap:12px}
+#refine-modules.active{display:flex}
+.refine-module-cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.refine-module-btn{
+  font-size:var(--text-sm);color:var(--text-secondary);background:var(--bg-card);
+  border:1px solid var(--glass-border);padding:12px 20px;border-radius:var(--card-radius);cursor:pointer;
+  transition:all var(--duration-fast) var(--ease-smooth);
+}
+.refine-module-btn:hover{border-color:var(--accent);color:var(--text-accent);transform:translateY(-2px)}
+.refine-panel{display:none;background:var(--bg-card);border:1px solid rgba(201,160,80,0.15);border-radius:var(--card-radius);padding:16px 20px;flex-direction:column;gap:12px;animation:slideDown var(--duration-normal) var(--ease-smooth)}
+.refine-panel.open{display:flex}
+@keyframes slideDown{0%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:translateY(0)}}
+.refine-question{font-size:var(--text-sm);color:var(--text-accent);margin-bottom:4px}
+.refine-options{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.refine-opt{transition:none !important}
+.refine-opt:hover{transform:none !important;background:var(--glass-bg) !important}
+.refine-opt:active{transform:none !important}
+
+/* ============================================================
+   完整档案
+   ============================================================ */
+#full-archive{width:100%;max-width:650px;display:none;flex-direction:column;gap:16px}
+#full-archive.active{display:flex}
+.archive-section{padding:16px 20px;border-bottom:1px solid var(--glass-border)}
+.archive-section:last-child{border-bottom:none}
+.archive-label{font-size:var(--text-xs);color:var(--text-accent);margin-bottom:8px;letter-spacing:0.05em}
+.archive-content{font-size:var(--text-sm);color:var(--text-primary);line-height:1.8}
+
+/* ============================================================
+   画廊弹窗
+   ============================================================ */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-panel{background:var(--bg-secondary);border:1px solid var(--glass-border);border-radius:var(--card-radius);padding:24px;max-width:700px;width:90%;max-height:80vh;overflow-y:auto;position:relative}
+.modal-close{position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text-secondary);font-size:24px;cursor:pointer}
+.modal-close:hover{color:var(--text-primary)}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:16px}
+.gallery-card{background:var(--bg-card);border:1px solid var(--glass-border);border-radius:var(--card-radius);padding:14px;cursor:pointer;transition:all var(--duration-fast) var(--ease-smooth)}
+.gallery-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.gallery-card-name{font-size:var(--text-base);color:var(--text-accent);font-weight:600}
+.gallery-card-world{font-size:var(--text-xs);color:var(--text-secondary)}
+.gallery-card-excerpt{font-size:var(--text-xs);color:var(--text-secondary);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gallery-card-actions{margin-top:8px;display:flex;gap:6px}
+.gallery-empty{text-align:center;color:var(--text-secondary);padding:40px}
+.gallery-empty-icon{font-size:48px;margin-bottom:12px}
+
+/* ============================================================
+   工具类
+   ============================================================ */
+.hidden{display:none!important}.text-center{text-align:center}.text-accent{color:var(--text-accent)}.text-dim{color:var(--text-secondary)}
+.mt-sm{margin-top:8px}.mt-md{margin-top:16px}.mt-lg{margin-top:24px}.mt-xl{margin-top:32px}
+.mb-sm{margin-bottom:8px}.mb-md{margin-bottom:16px}.gap-sm{gap:8px}.gap-md{gap:16px}.gap-lg{gap:24px}
+
+/* 屏幕震动 */
+.screen-shake{animation:shake 0.5s ease-out}
+@keyframes shake{0%,100%{transform:translateX(0)}10%,50%,90%{transform:translateX(-4px)}30%,70%{transform:translateX(4px)}}
+
+/* 诞生动画 */
+.birth-flash{position:fixed;inset:0;background:radial-gradient(circle,rgba(255,210,140,0.3) 0%,transparent 70%);z-index:50;pointer-events:none;animation:flashBoom 1.5s ease-out forwards}
+@keyframes flashBoom{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="app-container">
+  <header class="app-header">
+    <h1 class="app-title">✦ 文字 OC 生成器 ✦</h1>
+    <button class="app-header-btn" id="btn-gallery">📚 角色库</button>
+  </header>
+
+  <main class="main-stage">
+
+    <!-- 光环预览区 -->
+    <section id="silhouette-zone" class="stage-section active">
+      <div class="silhouette-stage">
+        <div class="silhouette-halo" id="silhouette-halo" data-clarity="0">
+          <div class="silhouette-glow-ring"></div>
+          <span class="halo-inner-icon">✦</span>
+        </div>
+        <div class="preview-tags" id="preview-tags"></div>
+        <p class="preview-impression visible" id="preview-impression">翻转命运卡牌，角色将在此显现</p>
+        <p class="preview-tendency" id="preview-tendency"></p>
+      </div>
+    </section>
+
+    <!-- 卡牌桌面 -->
+    <section id="card-table" class="stage-section active"></section>
+
+    <!-- 底部操作栏：随机按钮始终可见，诞生按钮选完后才弹出 -->
+    <div id="random-btn-row" style="position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:999">
+      <button class="btn-secondary" id="btn-random-all" disabled>🎲 随机来一个</button>
+    </div>
+    <div id="birth-btn-row" class="btn-row" style="position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:999">
+      <button class="btn-primary locked" id="btn-birth" style="pointer-events:auto" onclick="OCGen.birth()">✨ 先让 ta 诞生</button>
+    </div>
+
+    <!-- 诞生结果 -->
+    <section id="birth-result"></section>
+
+    <!-- 细化模块 -->
+    <section id="refine-modules"></section>
+
+    <!-- 完整档案 -->
+    <section id="full-archive"></section>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast-container"></div>
+
+<!-- 画廊弹窗 -->
+<div class="modal-overlay" id="gallery-modal">
+  <div class="modal-panel">
+    <button class="modal-close" id="modal-close">&times;</button>
+    <h2 style="color:var(--text-accent);margin-bottom:8px">📚 角色库</h2>
+    <div id="gallery-content"></div>
+  </div>
+</div>
+
+<!-- 诞生闪光层 -->
+<div class="birth-flash" id="birth-flash" style="display:none"></div>
+
+<script>
+/* ============================================================
+   全局命名空间
+   ============================================================ */
+const OCGen = { state:{}, templates:{}, ui:{}, preview:{}, anim:{}, storage:{} };
+
+/* ============================================================
+   粒子系统
+   ============================================================ */
+(function(){
+  const cv=document.getElementById('bg-canvas'),ctx=cv.getContext('2d');
+  let pts=[],W,H;const N=60;
+  class P{
+    constructor(){this.reset(true)}
+    reset(init){this.x=Math.random()*W;this.y=init?Math.random()*H:H+10;this.s=Math.random()*2.5+0.5;this.sx=(Math.random()-0.5)*0.3;this.sy=-(Math.random()*0.4+0.1);this.o=Math.random()*0.2+0.05;this.os=(Math.random()-0.5)*0.003;this.c=Math.random()>0.5?`rgba(201,160,80,${this.o})`:`rgba(220,220,240,${this.o})`}
+    upd(){this.x+=this.sx;this.y+=this.sy;this.o+=this.os;if(this.y<-10||this.x<-10||this.x>W+10||this.o<=0.02)this.reset();if(this.o>0.25)this.os=-Math.abs(this.os);if(this.o<0.04)this.os=Math.abs(this.os);this.c=this.c.includes('201')?`rgba(201,160,80,${this.o})`:`rgba(220,220,240,${this.o})`}
+    draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.s,0,Math.PI*2);ctx.fillStyle=this.c;ctx.fill()}
+  }
+  function resize(){W=window.innerWidth;H=window.innerHeight;cv.width=W;cv.height=H}
+  function anim(){ctx.clearRect(0,0,W,H);for(const p of pts){p.upd();p.draw()}requestAnimationFrame(anim)}
+  resize();pts=Array.from({length:N},()=>new P());anim();
+  window.addEventListener('resize',()=>{resize();for(const p of pts){p.x=Math.min(p.x,W);p.y=Math.min(p.y,H)}});
+  OCGen.anim.burst=function(x,y,n=20){for(let i=0;i<Math.min(n,pts.length);i++){const p=pts[i],a=Math.PI*2*i/n;p.x=x+Math.cos(a)*10;p.y=y+Math.sin(a)*10;p.sx=Math.cos(a)*(2+Math.random()*3);p.sy=Math.sin(a)*(2+Math.random()*3);p.o=0.4+Math.random()*0.3;p.s=1.5+Math.random()*2}}
+  OCGen.anim.firework=function(x,y,n=200){for(let i=0;i<Math.min(n,pts.length);i++){const p=pts[i],a=Math.PI*2*i/n,sp=1+Math.random()*5;p.x=x;p.y=y;p.sx=Math.cos(a)*sp;p.sy=Math.sin(a)*sp;p.o=0.5+Math.random()*0.4;p.s=1.5+Math.random()*3;p.c=Math.random()>0.3?`rgba(201,160,80,${p.o})`:`rgba(255,255,255,${p.o})`}}
+  console.log('✅ 粒子系统');
+})();
+
+/* ============================================================
+   Toast
+   ============================================================ */
+(function(){
+  const ct=document.getElementById('toast-container');
+  OCGen.ui.toast=function(msg,type='info'){const t=document.createElement('div');t.className=`toast ${type}`;t.textContent=msg;ct.appendChild(t);t.addEventListener('animationend',e=>{if(e.animationName==='toastOut')t.remove()});setTimeout(()=>{if(t.parentNode)t.remove()},3000)};
+})();
+
+/* ============================================================
+   模板数据
+   ============================================================ */
+OCGen.templates.questions = [
+  {id:'impression',label:'第一印象',icon:'🌙',type:'single',options:['清冷疏离','温柔克制','神秘危险','华丽张扬','病弱易碎','平静却有压迫感','看似无害','疯感失控']},
+  {id:'world',label:'故事世界',icon:'🌍',type:'single',options:['古代/架空王朝','校园/现代日常','都市/异能','西幻/奇幻','仙侠/修真','末世/废土','赛博朋克','无限流/诡异副本']},
+  {id:'role',label:'故事角色',icon:'🎭',type:'single',options:['主角','主角团成员','配角高光位','反派核心','幕后操盘者','被牺牲者','最终幸存者','隐藏BOSS']},
+  {id:'memory',label:'记忆点',icon:'💎',type:'single+custom',options:['异瞳','白发','伤疤','泪痣','尖耳','机械义肢','常年带伤','纹身','面具','兽耳/角','锁链/绷带','异色皮肤','手套','颈饰/项圈','咬痕','烧伤痕迹','没有明显外貌特征']},
+  {id:'fate',label:'命运感',icon:'🔮',type:'multi',options:['美强惨','宿命感','破碎感','救赎向','相爱相杀','高岭之花','温柔刀','疯批感','反差萌'],max:2},
+  {id:'custom',label:'自定义设定',icon:'✍️',type:'text',options:[],placeholder:'其它特点在此输入'},
+];
+
+OCGen.templates.impressionLines = {
+  '清冷疏离':['一柄收鞘的刀，不动声色，却锋利无比。','风雪尽头的冷灯，安静却不肯熄灭。'],
+  '温柔克制':['把锋利收进骨头里，只往外露一点笑。','看起来不会动怒，认真时比谁都坚定。'],
+  '神秘危险':['弯起的唇角底下，可能藏着刀。','深夜里没有尽头的巷道，迷人又危险。'],
+  '华丽张扬':['带着风和光闯进来，所有低调都是冒犯。','像烟花炸开的那一瞬，所有人抬头。'],
+  '病弱易碎':['一片薄瓷，碰就碎，但偏偏还站着。','风一吹就倒，却扛过了最烈的那场风暴。'],
+  '平静却有压迫感':['一句话不说，整个房间的气压就变了。','平静水面下，藏着不知多深的暗涌。'],
+  '看似无害':['最无害的表情，做最让人脊背发凉的事。','谁会防备一个笑得这么好看的人？'],
+  '疯感失控':['理智像快被拉断的橡皮筋，不知何时弹开。','笑起来的时候，分不清是快乐还是崩溃。'],
+  _default:['被命运刻过痕迹，漂亮冷淡，难以靠近。','每个人看到ta，都觉得这人有个很长的故事。'],
+};
+
+OCGen.templates.tendencyRules = {
+  '主角':'偏主角感 · 成长线','主角团成员':'偏并肩作战 · 羁绊线','配角高光位':'偏高光时刻 · 魅力绽放',
+  '反派核心':'偏反派魅力 · 压迫感','幕后操盘者':'偏智谋主导 · 隐藏感','被牺牲者':'偏刀子向 · 悲剧宿命',
+  '最终幸存者':'偏坚韧向 · 幸存叙事','隐藏BOSS':'偏反转向 · 暗线主导',
+};
+
+OCGen.templates.namePatterns = {
+  '西幻/奇幻':{type:'fantasy',prefixes:['艾','莉','赛','诺','伊','蕾','奥','维','洛','菲','希','薇','瑞','凯','黛'],suffixes:['琳','娅','恩','娜','尔','兰','斯','特','亚','安','莎','拉','卡','德','芙'],join:['·'],surnameFirst:false},
+  '仙侠/修真':{type:'chinese',surnames:['慕','萧','沈','云','苏','顾','凌','叶','楚','白','温','容','柳','裴','谢','卫','陆','洛','花','宫','姬','殷','褚','晏','商'],givens:['寒','澈','渊','尘','烟','言','芷','棠','珩','辞','霁','鸾','鹤','弦','逍','遥','清','霜','微','昀','衍','渡','阙','玄','玦'],rareSurnames:['公输','慕容','独孤','南宫','尉迟','上官','皇甫','百里','令狐'],singleOnlyChance:0.3},
+  '古代/架空王朝':{type:'chinese',surnames:['沈','顾','谢','裴','萧','卫','陆','温','容','柳','崔','卢','郑','薛','颜','阮','桓','岑','靳','褚','虞','荀','晏','元','段'],givens:['昭','珩','婉','辞','瑾','棠','鸢','怀','澄','安','攸','衡','翊','珝','玦','湫','晏','晞','朔','怿'],rareSurnames:['公输','慕容','独孤','南宫','尉迟','百里','令狐','东郭','夏侯','上官','皇甫','司马','诸葛','澹台','钟离'],singleOnlyChance:0.25},
+  '都市/异能':{type:'chinese',surnames:['林','苏','江','陆','季','程','许','方','何','秦','沈','周','陈','王','李','张','刘','杨','赵','黄','吴','徐','孙','马','朱'],givens:['默','晗','屿','川','霁','辞','燃','桉','也','野','舟','识','觉','溯','屹','岐','砚','篆','晰','洵','皓','翊','朔','洛'],singleOnlyChance:0.1},
+  '校园/现代日常':{type:'chinese',surnames:['林','苏','江','周','陈','赵','许','徐','何','宋','王','李','张','刘','杨','吴','郑','唐','韩','高','罗','梁','谢','马','叶'],givens:['念','安','辰','涵','然','妍','铭','希','琪','宁','晓','雨','晨','阳','桐','禾','芽','浅','栀','屿','星','月','乐','南','小'],singleOnlyChance:0.15},
+  '赛博朋克':{type:'cyber',prefixes:['K','Z','X','R','V','N','A','S','C','Zero','Nix','Hex','Vox','Lux','Kai'],suffixes:['_01','_7','·exe','/N','-X','.sys','404','_void','//','.zip','_neo','_ghost','.core','/null'],join:[''],surnameFirst:false},
+  '末世/废土':{type:'wasteland',names:['烬·行者','鸦·旅人','尘·猎手','荒·拾荒者','棘·守望','骸·浪客','漠·独狼','渊·游魂','裂·残影','霜·归人','锈·老兵','棘·信使','墟·寻路人','毒·医者','焰·纵火者']},
+  '无限流/诡异副本':{type:'chinese',surnames:['周','林','苏','秦','白','顾','江','谢','叶','温','沈','陆','许','萧','何','楚','卫','容','裴','季'],givens:['衍','巡','棂','寒舟','觉','歧','零','澈','烬白','时砚','归晚','寻舟','不渡','未央','昨非','如故','无止','知还','将明','终墨'],rareSurnames:[],singleOnlyChance:0.2},
+};
+
+OCGen.templates.genders = ['女','男'];
+OCGen.templates.races = {
+  '西幻/奇幻':['人类','精灵','半精灵','矮人','龙裔','兽人','妖精','吸血鬼','天使后裔','恶魔混血'],
+  '仙侠/修真':['凡人修士','剑修','丹修','妖修','魔修','灵族','半仙','散修','鬼修','佛修'],
+  '古代/架空王朝':['世家子弟','寒门书生','将门之后','江湖游侠','宫廷内侍','商贾之女','隐世传人','罪臣之后'],
+  '都市/异能':['异能者','普通人','改造人','灵能力者','血脉觉醒者','契约者','时间旅行者','平行来客'],
+  '校园/现代日常':['普通学生','转校生','艺术特长生','体育生','学霸','社团领袖','归国子女','神秘交换生'],
+  '赛博朋克':['纯人类','义体人','AI实体','基因改造人','全义体化','数据幽灵','合成人','佣兵'],
+  '末世/废土':['幸存者','变异者','拾荒人','佣兵','流浪医生','前军人','实验室逃出者','聚居地领袖'],
+  '无限流/诡异副本':['新手玩家','资深玩家','NPC觉醒者','副本BOSS转玩家','规则解析者','道具师','治疗师','独行客'],
+};
+
+OCGen.templates.refineModules = {
+  appearance:[
+    {id:'faceFeel',q:'ta 的脸更偏哪种感觉？',opts:['艳丽','清秀','英气','冷感','神性','妖异','无害感强','少年感','成熟','稚气','锋利','柔和','冷淡','温润']},
+    {id:'bodyFeel',q:'ta 的身体给人的感觉是？',opts:['高挑修长','单薄病弱','匀称利落','娇小轻盈','有力量感','疲惫但挺拔','纤细柔韧','结实有力','苍白瘦削','挺拔如松']},
+    {id:'appDetail',q:'最容易让人记住 ta 的外貌细节？',opts:['异瞳','泪痣','伤疤','烧伤痕迹','白发','机械义肢','咬痕','纹身','面具','绷带','手套','颈饰','耳饰','戒指','手杖']},
+    {id:'clothing',q:'ta 平时穿得更接近？',opts:['制服','古风','华服','战损风','极简风','哥特风','机能风','宽松日常','军装','学生装','和风','民族风','运动风','商务正装','街头风']},
+  ],
+  background:[
+    {id:'origin',q:'ta 从哪里来？',opts:['平民','贵族','皇室','宗门','黑帮','财阀','实验体','流民','没落家族','孤儿院','流浪者','隐世村落','地下城','战场遗孤','世家旁支']},
+    {id:'upbringing',q:'ta 是怎样长大的？',opts:['被宠爱长大','顺遂成长','颠沛流离','长期压抑','被利用','失忆','被迫逃亡','曾站上高位又坠落','被严格训练','独自求生','寄人篱下','被囚禁','在谎言中长大']},
+    {id:'turningPoint',q:'是什么把 ta 变成了现在这样？',opts:['失去亲人','被最信任的人背叛','信仰崩塌','杀死重要之人','未能救下某个人','长期孤独','被当作工具养大','目睹灾难','被迫选择','被世界遗忘','身份暴露','遭遇背叛后反杀']},
+  ],
+  relationships:[
+    {id:'bondType',q:'ta 最适合落进哪种关系里？',opts:['宿敌','青梅','搭档','师徒','救赎','利用与反利用','久别重逢','单箭头','双向拉扯','相爱相杀','单向暗恋','双向暗恋','破镜重圆','先婚后爱','敌对阵营','守护与被守护']},
+    {id:'expressCare',q:'ta 是怎么表达在意的？',opts:['直球','别扭','沉默付出','嘲讽式关心','若即若离','口是心非','用行动代替表达','默默守护','笨拙但真诚','过度保护','暗中观察']},
+    {id:'intolerance',q:'在关系里，ta 最无法忍受什么？',opts:['背叛','欺骗','失约','被忽视','被抛弃','利用真心','信任崩塌','冷暴力','不告而别','被当替身','被可怜']},
+  ],
+  abilities:[
+    {id:'powerType',q:'ta 拥有什么样的力量？',opts:['无特殊能力','元素控制','治愈','精神系','预知','诅咒','幻觉','战斗强化','召唤','机械改造','剑术/武术','药剂/毒术','时间系','空间系','变身','血统能力','契约之力','符文/阵法']},
+    {id:'cost',q:'这份力量要付出什么代价？',opts:['消耗寿命','失明','失忆','反噬','情绪失控','使用条件苛刻','只能保护一人','失去某种感情','无明显代价','每次使用减少记忆','无法接触他人','每月固定发作','会污染心智']},
+    {id:'skill',q:'除了力量之外，ta 最擅长什么？',opts:['战斗','谋略','医术','演技','交涉','潜行','学术研究','发明','音乐','伪装欺骗','烹饪','绘画','驯兽','编程/黑客','赌博','鉴宝','读心','追踪']},
+  ],
+};
+
+OCGen.templates.flavorBtns = ['更虐一点','更温柔一点','更疯一点','更像反派','更有主角感','增加宿命感','增加破碎感','让 ta 更难接近','让 ta 更有救赎感'];
+
+OCGen.templates.flavorModifiers = {
+  '更虐一点':{adj:['支离','溃烂','碾碎','刺骨','扼喉','吞没','绞紧','寸断'],phrase:['再也没有回头路可走了。','命运从不宽恕任何人。','那一瞬间，ta 选择把心关上，再也不打开。']},
+  '更温柔一点':{adj:['柔软','温热','眷顾','轻抚','缠绕','护佑','拥抱','唤起'],phrase:['光终究还是会照进来的。','ta 知道这世间还有值得守住的东西。','哪怕只有一点暖意，也足够撑过整个冬天。']},
+  '更疯一点':{adj:['失控','撕裂','暴走','崩坏','灼烧','崩塌','疯魔','恸哭'],phrase:['理智是最没用的东西。','疯就疯吧，清醒的人早就死了。','ta 已经什么都不在乎了——包括自己。']},
+  '更像反派':{adj:['冷酷','傲慢','凌厉','阴鸷','残忍','妖冶','不羁','俯瞰'],phrase:['好人也罢，坏人也罢，ta 只是选择了最有效率的路。','不要站错队，ta 不会给你第二次机会。']},
+  '更有主角感':{adj:['坚定','炽热','不屈','觉醒','破茧','崛起','逆袭','燎原'],phrase:['这是属于ta的故事，谁也夺不走。','ta不知道前面有什么，但绝对不会停。']},
+  '增加宿命感':{adj:['轮回','注定','不灭','缠绕','重演','延续','烙印','天意'],phrase:['有些路，注定只能一个人走。','命运的大网早已张开，ta 不过是在网中挣扎。']},
+  '增加破碎感':{adj:['脆弱','布满裂痕','摇摇欲坠','残破','散落','决堤','陨落','溃散'],phrase:['ta已经很努力在撑了，可有些东西，撑不住就是撑不住。','碎了就碎了吧，碎片也是真的自己。']},
+  '让 ta 更难接近':{adj:['冷淡','疏离','凌厉','不露声色','壁垒','冰封','高墙','不可触碰'],phrase:['不是所有人都有资格走近ta。','ta把自己裹得太紧，连自己都分不清哪层是真的。']},
+  '让 ta 更有救赎感':{adj:['救赎','和解','宽恕','拥抱','接纳','归途','释然','光亮'],phrase:['总会有人替ta接住那些眼泪。','ta终于肯相信，自己值得被好好对待。']},
+};
+
+/* ============================================================
+   状态管理
+   ============================================================ */
+OCGen.state.answers = {}; // 6道题答案
+OCGen.state.refine = {};  // 细化答案
+OCGen.state.flavor = [];  // 风味历史
+OCGen.state.character = null; // 当前生成的角色
+OCGen.state.bioText = '';
+OCGen.state.currentView = 'cards'; // cards | birth | archive
+
+function initAnswers(){OCGen.state.answers={};OCGen.templates.questions.forEach(q=>{OCGen.state.answers[q.id]=q.type==='multi'?[]:null})}
+function allRequiredAnswered(){const a=OCGen.state.answers;return a.impression&&a.world&&a.role}
+function calcClarity(){const a=OCGen.state.answers;let c=0;if(a.impression)c++;if(a.world)c++;if(a.role)c++;if(a.memory)c++;if(a.fate&&a.fate.length>0)c++;if(a.custom)c++;return c}
+initAnswers();
+
+/* ============================================================
+   光环预览
+   ============================================================ */
+(function(){
+  const halo=document.getElementById('silhouette-halo'),tagsCt=document.getElementById('preview-tags'),impEl=document.getElementById('preview-impression'),tenEl=document.getElementById('preview-tendency');
+
+  function collectTags(){const a=OCGen.state.answers;const t=[];if(a.impression)t.push(a.impression);if(a.world)t.push(a.world);if(a.role)t.push(a.role);if(a.memory)t.push(a.memory);if(a.fate)t.push(...a.fate);if(a.custom)t.push(a.custom);return t}
+
+  OCGen.preview.update=function(){
+    const c=calcClarity();halo.setAttribute('data-clarity',String(c));
+    const tags=collectTags();
+    tagsCt.innerHTML=tags.map((t,i)=>`<span class="tag" style="animation-delay:${i*0.05}s">${t}</span>`).join('');
+    if(tags.length===0){impEl.textContent='翻转命运卡牌，角色将在此显现';impEl.classList.add('visible')}else{impEl.textContent=getImpressionLine();impEl.classList.add('visible')}
+    updateTendency();
+  };
+
+  function getImpressionLine(){const imp=OCGen.state.answers.impression;const pool=OCGen.templates.impressionLines[imp]||OCGen.templates.impressionLines._default;const all=collectTags().join(',');let h=0;for(let i=0;i<all.length;i++){h=((h<<5)-h)+all.charCodeAt(i);h|=0}return pool[Math.abs(h)%pool.length]}
+
+  function updateTendency(){const role=OCGen.state.answers.role;const fate=OCGen.state.answers.fate||[];let p=[];if(OCGen.templates.tendencyRules[role])p.push(OCGen.templates.tendencyRules[role]);if(fate.includes('美强惨'))p.push('偏美强惨向');if(fate.includes('宿命感'))p.push('偏宿命线');if(fate.includes('破碎感'))p.push('偏破碎美学');if(fate.includes('救赎向'))p.push('偏救赎线');if(fate.includes('疯批感'))p.push('偏疯批魅力');tenEl.textContent=p.length>0?'▸ '+p.join(' · '):''}
+})();
+
+/* ============================================================
+   卡牌系统 — 堆叠牌堆 + 弧形展开
+   ============================================================ */
+(function(){
+  const table=document.getElementById('card-table'),birthBtn=document.getElementById('btn-birth'),randomBtn=document.getElementById('btn-random-all');
+  let isFanned=false;
+
+  function renderCards(){
+    const wasFanned=isFanned||table.classList.contains('fanned');
+    const hadActive=table.querySelector('.card-container.active');
+    const activeQid=hadActive?hadActive.dataset.qid:null;
+    table.innerHTML='';
+    const hint=document.createElement('span');hint.className='stack-hint';hint.textContent='✦ 点击牌堆展开命运卡牌 ✦';table.appendChild(hint);
+    OCGen.templates.questions.forEach((q,i)=>{
+      const answered=OCGen.state.answers[q.id]!==null&&OCGen.state.answers[q.id]!==''&&(!Array.isArray(OCGen.state.answers[q.id])||OCGen.state.answers[q.id].length>0);
+      const card=document.createElement('div');
+      card.className='card-container'+(answered?' answered':'')+(wasFanned?'':' stacked');
+      card.dataset.qid=q.id;
+      // 恢复 active 状态
+      if(wasFanned&&activeQid===q.id){card.classList.add('active');card.classList.add('flipped');table.classList.add('has-active')}
+      card.innerHTML=`
+        <div class="card-inner">
+          <div class="card-face card-back">
+            <span class="card-back-icon">${q.icon}</span><span class="card-back-label">${q.label}</span>
+            <span class="card-back-badge">${answered?(Array.isArray(OCGen.state.answers[q.id])?OCGen.state.answers[q.id].join('·'):OCGen.state.answers[q.id]):''}</span>
+          </div>
+          <div class="card-face card-front">
+            <button class="btn-small card-back-btn">↩ 返回</button>
+            <div class="card-options">${buildOptions(q)}</div>
+            ${q.type==='text'?`<input class="card-custom-input" placeholder="${q.placeholder||''}" value="${OCGen.state.answers[q.id]||''}">`:(q.type==='single+custom'?`<input class="card-custom-input" placeholder="自定义..." style="margin-top:4px">`:q.type==='multi'?'<span class="card-opt-max-hint">最多选 ${q.max||2} 项</span>':'')}
+          </div>
+        </div>`;
+      card.addEventListener('click',function(e){handleCardClick(card,q,e)});
+      table.appendChild(card);
+    });
+    if(wasFanned){table.classList.add('fanned');isFanned=true}else{table.classList.remove('fanned');isFanned=false}
+    if(!hadActive)table.classList.remove('has-active');
+  }
+
+  function fanOut(){
+    table.classList.add('fanned');isFanned=true;
+    table.querySelectorAll('.card-container').forEach(c=>c.classList.remove('stacked'));
+    randomBtn.disabled=false;
+    document.getElementById('random-btn-row').style.display='';
+    OCGen.anim.burst(table.getBoundingClientRect().left+table.offsetWidth/2,table.getBoundingClientRect().top+table.offsetHeight-40,25);
+  }
+
+  function buildOptions(q){
+    return q.options.map(o=>{
+      const sel=Array.isArray(OCGen.state.answers[q.id])?OCGen.state.answers[q.id].includes(o):OCGen.state.answers[q.id]===o;
+      return `<span class="card-opt${sel?' selected':''}" data-val="${o}">${o}</span>`;
+    }).join('');
+  }
+
+  function dismissActive(){
+    const active=table.querySelector('.card-container.active');
+    if(active){active.classList.remove('active','flipped');table.classList.remove('has-active')}
+  }
+
+  function handleCardClick(card,q,e){
+    // 堆叠状态 → 展开
+    if(!isFanned&&card.classList.contains('stacked')){fanOut();return}
+
+    const opt=e.target.closest('.card-opt');
+    const input=e.target.closest('.card-custom-input');
+    const isActive=card.classList.contains('active');
+
+    // 返回按钮
+    if(e.target.closest('.card-back-btn')){
+      dismissActive();renderCards();return;
+    }
+
+    // 点击选项 → 记录答案，保持打开（不自动滑回）
+    if(opt&&isActive){
+      const val=opt.dataset.val;
+      if(q.type==='multi'){
+        const arr=OCGen.state.answers[q.id]||[];
+        const idx=arr.indexOf(val);
+        if(idx>=0){arr.splice(idx,1)}else{if(arr.length>=(q.max||2)){OCGen.ui.toast(`最多选 ${q.max||2} 项哦`,'warning');showMaxHint(card);return}arr.push(val)}
+      }else{OCGen.state.answers[q.id]=val}
+      OCGen.anim.burst(opt.getBoundingClientRect().left+opt.offsetWidth/2,opt.getBoundingClientRect().top+opt.offsetHeight/2,12);
+      renderCards();OCGen.preview.update();updateBirthBtn();
+      // 保持 active 状态
+      const newCard=table.querySelector(`.card-container[data-qid="${q.id}"]`);
+      if(newCard){newCard.classList.add('active','flipped');table.classList.add('has-active')}
+      return;
+    }
+
+    // 输入框不触发滑回
+    if(input&&isActive)return;
+
+    // 已激活 → 点击卡牌本身空白处 → 不处理（让用户继续操作）
+    if(isActive&&!opt&&!input)return;
+
+    // 弧形展开状态 → 飞出放大 + 翻转
+    if(isFanned&&!isActive&&!opt&&!input){
+      // 先关闭其他 active
+      dismissActive();
+      // 激活当前
+      card.classList.add('active','flipped');
+      table.classList.add('has-active');
+      OCGen.anim.burst(card.getBoundingClientRect().left+card.offsetWidth/2,card.getBoundingClientRect().top+card.offsetHeight/2,18);
+      return;
+    }
+  }
+
+  function showMaxHint(card){const hint=card.querySelector('.card-opt-max-hint');if(hint){hint.style.display='block';setTimeout(()=>{hint.style.display='none'},1500)}}
+  function updateBirthBtn(){if(allRequiredAnswered()){birthBtn.classList.add('ready','pulse');birthBtn.classList.remove('locked')}else{birthBtn.classList.add('locked');birthBtn.classList.remove('ready','pulse')}}
+
+  // 点击空白区域 → 取消 active
+  table.addEventListener('click',function(e){if(e.target===table||e.target.classList.contains('stack-hint')){dismissActive();renderCards()}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){dismissActive();renderCards()}});
+
+  // 随机全部 — 自动展开
+  randomBtn.addEventListener('click',()=>{
+    initAnswers();
+    OCGen.templates.questions.forEach(q=>{
+      if(q.type==='single'||q.type==='single+custom'){OCGen.state.answers[q.id]=q.options[Math.floor(Math.random()*q.options.length)]}
+      else if(q.type==='multi'){const n=1+Math.floor(Math.random()*(q.max||2));const shuffled=[...q.options].sort(()=>Math.random()-0.5);OCGen.state.answers[q.id]=shuffled.slice(0,n)}
+      else if(q.type==='text'){OCGen.state.answers[q.id]=''}
+    });
+    isFanned=true;renderCards();OCGen.preview.update();updateBirthBtn();OCGen.ui.toast('🎲 命运已随机排列！','success');
+  });
+
+  isFanned=false;renderCards();OCGen.preview.update();
+})();
+
+/* ============================================================
+   生成引擎
+   ============================================================ */
+OCGen.generator={
+  generateName(){
+    const w=OCGen.state.answers.world;const p=OCGen.templates.namePatterns[w]||OCGen.templates.namePatterns['西幻/奇幻'];
+    const t=p.type||'chinese';
+    if(t==='fantasy'){
+      const pre=p.prefixes[Math.floor(Math.random()*p.prefixes.length)];
+      const suf=p.suffixes[Math.floor(Math.random()*p.suffixes.length)];
+      const join=p.join[Math.floor(Math.random()*p.join.length)];
+      return {name:pre+join+suf,meaning:this.generateNameMeaning(pre+join+suf,w)};
+    }
+    if(t==='cyber'){
+      const pre=p.prefixes[Math.floor(Math.random()*p.prefixes.length)];
+      const suf=p.suffixes[Math.floor(Math.random()*p.suffixes.length)];
+      return {name:pre+suf,meaning:this.generateNameMeaning(pre+suf,w)};
+    }
+    if(t==='wasteland'){
+      const n=p.names[Math.floor(Math.random()*p.names.length)];
+      return {name:n,meaning:this.generateNameMeaning(n,w)};
+    }
+    // 中文名：古代/仙侠/现代/无限流
+    const useRare=p.rareSurnames&&p.rareSurnames.length>0&&Math.random()<0.2;
+    const surname=useRare?p.rareSurnames[Math.floor(Math.random()*p.rareSurnames.length)]:p.surnames[Math.floor(Math.random()*p.surnames.length)];
+    // 一定概率单字名
+    const singleChance=(t==='xianxia'||w==='仙侠/修真')?0.3:(w==='古代/架空王朝'?0.25:(w==='无限流/诡异副本'?0.2:0.12));
+    if(Math.random()<singleChance){
+      const g=p.givens[Math.floor(Math.random()*p.givens.length)];
+      return {name:surname+g,meaning:this.generateNameMeaning(surname+g,w)};
+    }
+    // 双字名
+    const g1=p.givens[Math.floor(Math.random()*p.givens.length)];
+    let g2=p.givens[Math.floor(Math.random()*p.givens.length)];
+    while(g2===g1&&p.givens.length>1)g2=p.givens[Math.floor(Math.random()*p.givens.length)];
+    return {name:surname+g1+g2,meaning:this.generateNameMeaning(surname+g1+g2,w)};
+  },
+  generateNameMeaning(name,w){
+    const parts=name.split(/[·\-_\/]/);
+    const pre=parts[0]||'';const suf=parts[1]||'';
+    const preMap={艾:'优雅',赛:'竞争',诺:'承诺',伊:'开端',蕾:'花蕾',奥:'深邃',维:'守护',洛:'河流',菲:'芬芳',希:'希望',薇:'蔷薇',瑞:'祥瑞',凯:'凯旋',黛:'青黛',慕:'仰慕',萧:'清肃',沈:'沉静',云:'云端',苏:'苏醒',顾:'回顾',凌:'凌越',叶:'枝叶',楚:'清晰',白:'纯白',林:'森林',江:'江河',陆:'大地',季:'季节',程:'路程',烬:'余烬',鸦:'暗夜',尘:'微尘',荒:'荒野',棘:'荆棘',骸:'遗骨',漠:'荒漠',渊:'深渊',裂:'裂痕',霜:'冰霜',周:'周全',秦:'秦汉',谢:'感念',温:'温和',许:'许诺',何:'何处',宋:'古国',赵:'起始',陈:'陈述',徐:'徐徐',崔:'崔巍',卢:'卢舍',郑:'郑重',薛:'薛荔',颜:'容颜',阮:'阮咸',桓:'桓表',岑:'岑寂',靳:'靳惜',褚:'褚衣',虞:'虞度',荀:'荀草',晏:'晏然',元:'元始',段:'段匹',王:'王者',李:'李树',张:'张弛',刘:'刘汉',杨:'杨柳',黄:'黄帝',吴:'吴天',孙:'子孙',马:'骏马',朱:'朱红',唐:'唐风',韩:'韩城',高:'高远',罗:'罗网',梁:'梁木'};
+    const sufMap={琳:'美玉',娅:'优雅',恩:'恩赐',娜:'优雅',尔:'你',兰:'兰花',斯:'此',特:'特别',亚:'第二',安:'平安',寒:'冷冽',澈:'清澈',渊:'深渊',尘:'凡尘',烟:'轻烟',言:'言语',芷:'香草',棠:'海棠',辞:'辞别',念:'思念',辰:'星辰',涵:'涵养',然:'自然',默:'沉默',晗:'黎明',屿:'岛屿',川:'河流',珩:'美玉',昭:'光明',瑾:'美玉',婉:'婉约',怀:'胸怀',衍:'延续',巡:'巡视',零:'归零',觉:'觉悟',霁:'雨止',鸾:'神鸟',鹤:'仙鹤',弦:'弓弦',逍:'逍遥',遥:'远行',清:'清澈',霜:'冰霜',微:'微妙',渡:'渡口',阙:'宫阙',玄:'幽深',玦:'玉玦',归:'归来',晚:'迟暮',寻:'寻找',舟:'小舟',渡:'渡越',未:'未竟',央:'中央',昨:'昨日',非:'非常',如:'如是',故:'旧事',止:'止境',知:'知悉',还:'归还',将:'将来',明:'光明',终:'终究',墨:'墨色',晓:'晨光',雨:'雨露',晨:'清晨',阳:'阳光',桐:'梧桐',禾:'禾苗',芽:'新芽',浅:'浅淡',栀:'栀子',星:'星辰',月:'月亮',乐:'快乐',南:'南方',小:'玲珑',舟:'小舟',识:'见识',觉:'觉察',溯:'追溯',屹:'屹立',岐:'分歧',砚:'砚台',篆:'篆书',晰:'清晰',洵:'洵美',皓:'皓月',翊:'辅佐',朔:'朔风',洛:'洛水'};
+    // 稀有复姓识别
+    const rareSurnameSet=new Set(['公输','慕容','独孤','南宫','尉迟','上官','皇甫','百里','令狐','东郭','夏侯','司马','诸葛','澹台','钟离']);
+    let surname='',given='';
+    for(const rs of rareSurnameSet){if(name.startsWith(rs)){surname=rs;given=name.slice(rs.length);break}}
+    if(!surname){surname=name[0];given=name.slice(1)}
+    // 赛博朋克/英文风格
+    if(w==='赛博朋克'){
+      const symMap={'K':'原型代号','Z':'终结','X':'未知变量','R':'重置','V':'胜利','N':'新生','A':'初始','S':'暗影','C':'控制','Zero':'归零原点','Nix':'虚无','Hex':'十六进制','Vox':'声音','Lux':'光','Kai':'开局',
+        '_01':'初代版本','_7':'第七次迭代','·exe':'可执行程序','/N':'第N号节点','-X':'加密变体','.sys':'系统底层','404':'不存在的数据','_void':'虚空标识','//':'注释符','.zip':'已封存','_neo':'新纪元','_ghost':'幽灵协议','.core':'核心','/null':'空值'};
+      const pM=symMap[pre]||pre;
+      const sM=symMap[suf]||'';
+      if(suf)return `${pre}：${pM}；${suf}：${sM}`;
+      return `${pre}：${pM}`;
+    }
+    // 末世废土风格
+    if(w==='末世/废土'){
+      const pM=preMap[pre]||`"${pre}"`;
+      const sM=suf||'';
+      return `${pM}——在废土之上，${sM}就是ta活着的证明`;
+    }
+    // 中文名（古代/仙侠/现代/无限流）
+    const sMean=preMap[surname]||(rareSurnameSet.has(surname)?`复姓"${surname}"`:surname);
+    const givenChars=[...given];
+    const gMean=givenChars.map(c=>sufMap[c]||preMap[c]||c).join('');
+    if(rareSurnameSet.has(surname))return `复姓"${surname}"——名"${given}"取${gMean}之意`;
+    if(given.length===1)return `姓"${surname}"，单名"${given}"——取${gMean}之意`;
+    return `姓"${surname}"，名"${given}"——取${gMean}之意`;
+  },
+  generateOneLiner(){const imp=OCGen.state.answers.impression;const pool=OCGen.templates.impressionLines[imp]||OCGen.templates.impressionLines._default;return pool[Math.floor(Math.random()*pool.length)]},
+  generateGender(){return OCGen.templates.genders[Math.floor(Math.random()*OCGen.templates.genders.length)]},
+  generateRace(w){const r=OCGen.templates.races[w]||['未知'];return r[Math.floor(Math.random()*r.length)]},
+  generateAge(w){return w.includes('校园')?String(14+Math.floor(Math.random()*8)):String(16+Math.floor(Math.random()*30))+'岁'},
+  generateBio(){
+    const a=OCGen.state.answers;const nm=OCGen.state.character||{};const n=nm.name||'ta';
+    const g=(nm.gender||'未知');
+    const T=g==='女'?'她':g==='男'?'他':'祂';
+    const r=OCGen.state.refine;
+    const im=a.impression||'';const ro=a.role||'';const wo=a.world||'';const fa=(a.fate||[]);const cu=a.custom||'';
+    const or=r.origin||'';const up=r.upbringing||'';const tp=r.turningPoint||'';const po=r.powerType||'';const co=r.cost||'';const bo=r.bondType||'';
+
+    // 出身句
+    const originPhrases={
+      '平民':`出身寒微，${up||'自幼便知世间冷暖'}`,'贵族':`生于钟鸣鼎食之家，${up||'规矩与束缚自幼相随'}`,'皇室':`天家血脉，${up||'金碧辉煌之下是无人可说的孤独'}`,'宗门':`自幼入宗门修行，${up||'门规森严，天性被层层包裹'}`,'黑帮':`在暗巷中长大，${up||'见惯了血与交易'}`,'财阀':`生于权势之巅，${up||'身边每个人都在计算'}`,'实验体':`从有记忆起就是实验对象，${up||'自由是奢侈品'}`,'流民':`没有故乡的人，${up||'在迁徙与逃难中长成'}`,'没落家族':`家族败落那年${T}还小，${up||'昔日的体面只剩残影'}`,'孤儿院':`在孤儿院长大，${up||'很早便学会了不期待'}`,'流浪者':`从未有过固定的栖身之所，${up||'路是唯一的归宿'}`,'隐世村落':`来自不为人知的隐世之地，${up||'与外界始终隔着一层'}`,'地下城':`在地下城的阴影中求生，${up||'光对祂而言是传说'}`,'战场遗孤':`战争的遗孤，${up||'炮火声是童年的底色'}`,'世家旁支':`世家大族不起眼的旁支，${up||'被忽视反而多了一份自由'}`,
+    };
+
+    // 转折句
+    const turningPhrases={
+      '失去亲人':`至亲离世那日，${T}的一部分也随之埋入了土里`,'被最信任的人背叛':`最信任的人从背后递来的那一刀，教会了${T}一件事——不要再信任何人`,'信仰崩塌':`曾经深信不疑的东西轰然坍塌，${T}站在废墟中央，没有哭`,'杀死重要之人':`那双手沾上的血，至今没有洗净`,'未能救下某个人':`只差一步。就是这一步，成了${T}余生反复回放的噩梦`,'长期孤独':`孤独并非选择，而是一天天累积下来、再也无法挣脱的壳`,'被当作工具养大':`从未被当作一个人来爱过，只是一个好用的工具`,'目睹灾难':`那场灾难仿佛一道分界线，把${T}的人生劈成了两半`,'被迫选择':`两个选项都是错的。${T}选了其中一个，此后再也没有提起那天`,'被世界遗忘':`不被记住、不被看见、不被需要——这比恨更冷`,'身份暴露':`隐藏多年的身份一朝败露，${T}的世界从此天翻地覆`,'遭遇背叛后反杀':`背叛与反击之间，${T}蜕变成了另一个人`,
+    };
+
+    // 执念句——性格与命运的深层驱动力
+    const obsessionSeeds={
+      '清冷疏离':['不再期待被理解','习惯了独自承担一切','把自己活成一座孤岛'],
+      '温柔克制':['用温和掩盖了体内汹涌的暗河','把锋利全部指向自己','从不开口求救'],
+      '神秘危险':['没有人真正知道祂想要什么','那场赌局祂押上了一切','祂在等一个时机'],
+      '华丽张扬':['渴望被看见、被记住、被畏惧','留下的只能是自己，不能是别人','不疯魔不成活'],
+      '病弱易碎':['用这具残破的身体，扛住了不该由祂承受的重压','一直在与什么东西对抗——也许是命','越是破碎，越不肯认输'],
+      '平静却有压迫感':['不言不语的背后，是旁人无法想象的隐忍','压制太久的东西，迟早会决堤','祂在克制什么，没有人敢问'],
+      '看似无害':['所有人都看错了祂——这是祂最大的优势','伪装得太久，有时候祂自己都会恍惚','那些轻视祂的人，后来都后悔了'],
+      '疯感失控':['理智的边缘，祂选择不退回安全区','清醒是最无趣的事','祂不在乎代价'],
+    };
+
+    // 命运感收束
+    const fateEndings={
+      '美强惨':`越是强大，越是千疮百孔`,'宿命感':`有些路，生来就已经铺好了`,'破碎感':`碎过太多次，有些裂缝已经长成了身体的一部分`,'救赎向':`祂在等一个人，或者一个答案`,'相爱相杀':`最深的羁绊，往往长在最痛的伤口上`,'高岭之花':`无人敢于靠近，也无人真正了解`,'温柔刀':`温柔是鞘，内里藏锋`,'疯批感':`疯狂不是失控，是祂选的生存方式`,'反差萌':`坚硬外壳之下，藏着不为人知的柔软`,
+    };
+
+    // 拼接：出身 → 转折 → 执念 → 收束
+    let bio='';
+    const oLine=originPhrases[or]||(or?`出身${or}，${up||'一路走来，冷暖自知'}`:'');
+    const tLine=turningPhrases[tp]||(tp?tp:'');
+    const obsPool=obsessionSeeds[im]||['有些事，祂从未对任何人说过'];
+    const obs=obsPool[Math.floor(Math.random()*obsPool.length)];
+    const fTag=fa.length>0?fa[Math.floor(Math.random()*fa.length)]:'';
+    const fLine=fateEndings[fTag]||'';
+
+    // 开头
+    bio+=`${n}，`;
+    if(oLine){bio+=oLine;if(tLine)bio+='。'}else{bio+=wo?`活在${wo}的${ro||'旅人'}。`:'';}
+
+    // 转折
+    if(tLine)bio+=tLine+'。';
+
+    // 执念 + 能力/代价
+    bio+=`${obs}。`;
+    if(po&&po!=='无特殊能力'){bio+=`${T}拥有${po}${co&&co!=='无明显代价'?'，代价是'+co:''}。`;}
+    if(cu)bio+=`${T}${cu}。`;
+
+    // 命运收束
+    if(fLine)bio+=fLine+'。';
+    if(bo)bio+=`这一路，${bo}是${T}绕不开的命数。`;
+
+    // 去除标签感太强的词，精简至120-180字
+    bio=bio.replace(/。+/g,'。').replace(/\s+/g,'');
+    if(bio.length>180)bio=bio.slice(0,177)+'。';
+    if(bio.length<80)bio+=`这就是${n}。`;
+
+    return bio;
+  },
+  generateProfile(){
+    const a=OCGen.state.answers;const ch=OCGen.state.character||{};
+    return {gender:ch.gender||'未知',race:ch.race||'未知',identity:a.role||'未知',world:a.world||'未知',personality:a.impression||'未知',fateStyle:(a.fate||[]).join('·')||'未知'};
+  },
+  generateAppearanceDesc(){
+    const a=OCGen.state.answers;const r=OCGen.state.refine;const ch=OCGen.state.character||{};const g=ch.gender||'未知';const pronoun=g==='女'?'她':g==='男'?'他':'祂';
+    let desc=`${pronoun}有着${r.faceFeel||'让人过目难忘'}的面容。`;
+    if(a.memory)desc+=`最引人注目的，莫过于${pronoun}的${a.memory}。`;
+    if(r.bodyFeel)desc+=`${pronoun}的身形${r.bodyFeel}。`;
+    if(r.clothing)desc+=`平日里${pronoun}偏爱${r.clothing}的穿着。`;
+    if(r.appDetail)desc+=`仔细看的话，${pronoun}的${r.appDetail}总是让人忍不住多看几眼。`;
+    return desc;
+  },
+  generateCoreSetting(){
+    const r=OCGen.state.refine;const a=OCGen.state.answers;
+    return {
+      origin:r.origin||'未知',
+      trauma:r.turningPoint||(a.fate||[]).join('、')||'命运未定',
+      obsession:a.custom||'仍在寻找',
+      charm:a.impression||'独特气质',
+    };
+  },
+  generateSymbolicItem(w){
+    const items={ '西幻/奇幻':['一枚布满裂纹的精灵古币','一把没有钥匙孔的银锁','半张烧焦的羊皮地图'],'仙侠/修真':['一枚褪色的护身符','半截断剑','一枚不知来历的玉佩'],'赛博朋克':['一只永远显示404的义眼','一枚加密芯片','一把没有子弹的枪'],'末世/废土':['一枚生锈的军牌','一张褪色的全家福','一个还能用的打火机'],'古代/架空王朝':['一枚家族印章','一封从未寄出的信','一支断掉的簪子'],};
+    const pool=items[w]||['一个来历不明的旧物','一件无法丢弃的纪念品','一把没有钥匙的锁'];
+    return pool[Math.floor(Math.random()*pool.length)];
+  },
+  generateCharacterLine(){const a=OCGen.state.answers;const lines=['我不会后悔——不是因为不会做错决定，而是因为后悔没有任何用。','你来晚了。','你确定要站在我对面吗？','有些门关上了，就再也打不开了。','我不是不信任你，我是不信任任何人。','谁说结局已经写好了？','我从不期待被理解。','如果你怕了，现在还来得及。'];return lines[Math.floor(Math.random()*lines.length)]},
+  generateAtmosphereQuote(){const quotes=['"所有的光都曾是灰烬。"','"命运给了ta伤痕，却没告诉ta怎么愈合。"','"风不知道自己要吹向哪里，ta也是。"','"有些人生来就站在风暴中心。"','"不是所有故事都需要圆满结局。"','"ta的眼睛里藏着一整个昨天。"'];return quotes[Math.floor(Math.random()*quotes.length)]},
+  generateSocialCard(nm){const a=OCGen.state.answers;const p=this.generateProfile();return `【${nm.name||'???'}】\n${nm.meaning||''}\n——\n${a.world||'未知'} · ${a.role||'未知'} · ${a.impression||'未知'}\n${p.gender} · ${p.race}\n${(a.fate||[]).join('·')}\n——\n"${this.generateOneLiner()}"\n\n由 文字OC生成器 创作`},
+};
+
+/* ============================================================
+   诞生动画 + 结果展示
+   ============================================================ */
+OCGen.birth=function(){
+  if(!allRequiredAnswered()){OCGen.ui.toast('请先完成第一印象、故事世界、故事角色三张卡牌','warning');return}
+  const ch={};
+  const ng=OCGen.generator.generateName();
+  ch.name=ng.name;ch.nameMeaning=ng.meaning;
+  ch.gender=OCGen.generator.generateGender();
+  ch.race=OCGen.generator.generateRace(OCGen.state.answers.world);
+  ch.oneLiner=OCGen.generator.generateOneLiner();
+  OCGen.state.character=ch;
+  OCGen.state.bioText=OCGen.generator.generateBio();
+  OCGen.state.refine={};OCGen.state.flavor=[];
+
+  const flash=document.getElementById('birth-flash');flash.style.display='block';flash.style.animation='none';flash.offsetHeight;flash.style.animation='flashBoom 1.5s ease-out forwards';
+  document.getElementById('app-container').classList.add('screen-shake');
+  setTimeout(()=>document.getElementById('app-container').classList.remove('screen-shake'),500);
+  const halo=document.getElementById('silhouette-halo');
+  OCGen.anim.firework(halo.getBoundingClientRect().left+halo.offsetWidth/2,halo.getBoundingClientRect().top+halo.offsetHeight/2,150);
+  setTimeout(()=>{flash.style.display='none'},1500);
+
+  setTimeout(()=>{
+    document.getElementById('card-table').classList.remove('active');
+    document.getElementById('silhouette-zone').classList.remove('active');
+    document.getElementById('birth-btn-row').style.display='none';
+    document.getElementById('random-btn-row').style.display='none';
+    showBirthResult();
+  },800);
+};
+document.getElementById('btn-birth').addEventListener('click',OCGen.birth);
+document.addEventListener('keydown',function(e){if(e.key==='Enter'){OCGen.birth()}});
+
+function showBirthResult(){
+  const ch=OCGen.state.character;const p=OCGen.generator.generateProfile();
+  const result=document.getElementById('birth-result');
+  result.innerHTML=`
+    <div class="result-card" style="animation-delay:0s">
+      <div class="result-name">${ch.name||'???'}</div>
+      <div class="result-name-meaning">${ch.nameMeaning||''}</div>
+    </div>
+    <div class="result-card" style="animation-delay:0.15s">
+      <div class="result-oneliner">"${ch.oneLiner||''}"</div>
+    </div>
+    <div class="result-card" style="animation-delay:0.3s">
+      <div class="result-bio">${OCGen.state.bioText}</div>
+    </div>
+    <div class="result-card" style="animation-delay:0.45s">
+      <dl class="result-profile">
+        <dt>性别</dt><dd>${p.gender}</dd><dt>种族</dt><dd>${p.race}</dd>
+        <dt>身份定位</dt><dd>${p.identity}</dd><dt>世界观</dt><dd>${p.world}</dd>
+        <dt>性格倾向</dt><dd>${p.personality}</dd><dt>命运风格</dt><dd>${p.fateStyle}</dd>
+      </dl>
+    </div>
+    <div class="btn-row mt-md" style="animation:cardDrop 0.6s var(--ease-bounce) 0.6s both">
+      <button class="btn-primary" id="btn-refine">继续塑造 ta →</button>
+      <button class="btn-secondary" id="btn-rebirth">重写这段小传</button>
+      <button class="btn-small" id="btn-copy-card">📋 复制角色卡</button>
+      <button class="btn-small" id="btn-save-now">💾 保存</button>
+      <button class="btn-small" id="btn-view-archive">📜 查看完整档案</button>
+    </div>`;
+  result.classList.add('active');
+  result.scrollIntoView({behavior:'smooth',block:'center'});
+
+  // 按钮事件
+  document.getElementById('btn-refine').addEventListener('click',showRefineModules);
+  document.getElementById('btn-rebirth').addEventListener('click',()=>{OCGen.state.bioText=OCGen.generator.generateBio();showBirthResult();OCGen.ui.toast('小传已重新书写','success')});
+  document.getElementById('btn-copy-card').addEventListener('click',()=>{const card=OCGen.generator.generateSocialCard(OCGen.state.character);navigator.clipboard.writeText(card).then(()=>OCGen.ui.toast('角色卡已复制到剪贴板！','success')).catch(()=>OCGen.ui.toast('复制失败，请手动复制','error'))});
+  document.getElementById('btn-save-now').addEventListener('click',()=>saveCharacter());
+  document.getElementById('btn-view-archive').addEventListener('click',showArchive);
+}
+
+/* ============================================================
+   细化模块
+   ============================================================ */
+function showRefineModules(){
+  const container=document.getElementById('refine-modules');
+  container.innerHTML=`
+    <h3 style="color:var(--text-accent);text-align:center;width:100%">✨ 继续塑造 ta</h3>
+    <div class="refine-module-cards">
+      <button class="refine-module-btn" data-module="appearance">🖌️ 补充外貌</button>
+      <button class="refine-module-btn" data-module="background">📖 补充背景</button>
+      <button class="refine-module-btn" data-module="relationships">💞 补充关系</button>
+      <button class="refine-module-btn" data-module="abilities">⚡ 补充能力</button>
+      <button class="refine-module-btn" data-module="flavor">🎨 调整文案风味</button>
+    </div>
+    <div id="refine-panels"></div>`;
+  container.classList.add('active');
+  container.scrollIntoView({behavior:'smooth',block:'center'});
+
+  document.querySelectorAll('.refine-module-btn').forEach(btn=>{btn.addEventListener('click',function(){openRefinePanel(this.dataset.module)})});
+}
+
+function openRefinePanel(module){
+  const panels=document.getElementById('refine-panels');
+  if(module==='flavor'){
+    panels.innerHTML=`<div class="refine-panel open"><span class="refine-question">点击按钮调整文案风格（可多次点击）</span><div class="refine-options">${OCGen.templates.flavorBtns.map(f=>`<button class="btn-flavor flavor-btn">${f}</button>`).join('')}</div></div>`;
+    panels.querySelectorAll('.flavor-btn').forEach(btn=>{btn.addEventListener('click',function(){OCGen.state.flavor.push(this.textContent);OCGen.state.bioText=OCGen.generator.generateBio();showBirthResult();OCGen.ui.toast(`已应用：${this.textContent}`,'success')})});
+  }else{
+    const questions=OCGen.templates.refineModules[module];
+    panels.innerHTML=`<div class="refine-panel open">${questions.map((q,i)=>`<div><span class="refine-question">${q.q}</span><div class="refine-options">${q.opts.map(o=>{const sel=OCGen.state.refine[q.id]===o;return`<button class="btn-small refine-opt${sel?' selected':''}" data-qid="${q.id}" data-val="${o}" style="${sel?'border-color:var(--accent);color:var(--text-accent);background:var(--accent-light)':''}">${o}</button>`}).join('')}<button class="btn-small refine-opt" data-qid="${q.id}" data-val="random" style="font-size:11px">🎲 随机</button></div></div>`).join('')}</div>`;
+    panels.querySelectorAll('.btn-small').forEach(btn=>{btn.addEventListener('click',function(){
+      const qid=this.dataset.qid,val=this.dataset.val;
+      if(val==='random'){const q=questions.find(qq=>qq.id===qid);OCGen.state.refine[qid]=q.opts[Math.floor(Math.random()*q.opts.length)]}else{OCGen.state.refine[qid]=val}
+      openRefinePanel(module);OCGen.state.bioText=OCGen.generator.generateBio();showBirthResult();
+    })});
+  }
+}
+
+/* ============================================================
+   完整档案
+   ============================================================ */
+function showArchive(){
+  const ch=OCGen.state.character||{};const p=OCGen.generator.generateProfile();const cs=OCGen.generator.generateCoreSetting();const w=OCGen.state.answers.world||'未知';
+  const archive=document.getElementById('full-archive');
+  const nickname=ch.name||'ta';
+  archive.innerHTML=`
+    <h3 style="color:var(--text-accent);text-align:center;width:100%">📜 ${ch.name||'???'} · 完整档案</h3>
+    <div class="result-card archive-section"><div class="archive-label">① OC 名称</div><div class="archive-content" style="font-size:var(--text-xl);color:var(--text-accent)">${ch.name||'???'}</div><div class="text-dim" style="font-size:var(--text-xs)">${ch.nameMeaning||''}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">② 一句话简介</div><div class="archive-content" style="font-style:italic">"${ch.oneLiner||''}"</div></div>
+    <div class="result-card archive-section"><div class="archive-label">③ 人设小传</div><div class="archive-content">${OCGen.state.bioText}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">④ 人设档案</div><div class="archive-content" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px">${['姓名','性别','种族','年龄阶段','身份定位','阵营倾向','世界观','性格关键词','关系倾向','代表元素'].map((k,i)=>`<span style="color:var(--text-secondary)">${k}</span><span>${[ch.name||'-',p.gender,p.race,'-',p.identity,'-',p.world,p.personality,'-','-'][i]}</span>`).join('')}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">⑤ 外貌描述</div><div class="archive-content">${OCGen.generator.generateAppearanceDesc()}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">⑥ 核心设定</div><div class="archive-content">出身：${cs.origin}｜创伤：${cs.trauma}｜执念：${cs.obsession}｜魅力点：${cs.charm}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">⑦ 代表物件</div><div class="archive-content">${OCGen.generator.generateSymbolicItem(w)}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">⑧ 一句角色台词</div><div class="archive-content" style="font-style:italic;font-size:var(--text-lg)">"${OCGen.generator.generateCharacterLine()}"</div></div>
+    <div class="result-card archive-section"><div class="archive-label">⑨ 氛围感引言</div><div class="archive-content" style="font-style:italic">${OCGen.generator.generateAtmosphereQuote()}</div></div>
+    <div class="result-card archive-section"><div class="archive-label">⑩ 社媒分享卡</div><div class="archive-content" style="white-space:pre-line;background:rgba(0,0,0,0.2);padding:12px;border-radius:8px;font-size:var(--text-xs)">${OCGen.generator.generateSocialCard({name:ch.name,meaning:ch.nameMeaning})}</div></div>
+    <div class="btn-row mt-md mb-md">
+      <button class="btn-primary" id="btn-save-archive">💾 保存到角色库</button>
+      <button class="btn-secondary" id="btn-back-edit">🔄 返回编辑</button>
+      <button class="btn-small" id="btn-copy-archive">📋 复制分享卡</button>
+    </div>`;
+  archive.classList.add('active');
+  archive.scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById('birth-result').style.display='none';
+  document.getElementById('refine-modules').style.display='none';
+
+  document.getElementById('btn-save-archive').addEventListener('click',()=>saveCharacter());
+  document.getElementById('btn-back-edit').addEventListener('click',()=>{archive.classList.remove('active');document.getElementById('birth-result').style.display='';document.getElementById('refine-modules').style.display='';document.getElementById('birth-result').scrollIntoView({behavior:'smooth',block:'center'})});
+  document.getElementById('btn-copy-archive').addEventListener('click',()=>{const card=OCGen.generator.generateSocialCard({name:ch.name,meaning:ch.nameMeaning});navigator.clipboard.writeText(card).then(()=>OCGen.ui.toast('分享卡已复制！','success')).catch(()=>OCGen.ui.toast('复制失败','error'))});
+}
+
+/* ============================================================
+   存储 & 画廊
+   ============================================================ */
+function getCharacters(){try{return JSON.parse(localStorage.getItem('ocgen_characters'))||[]}catch(e){return[]}}
+function saveCharacters(chars){try{localStorage.setItem('ocgen_characters',JSON.stringify(chars));return true}catch(e){if(e.name==='QuotaExceededError'){OCGen.ui.toast('存储空间不足，请清理旧角色','error');return false}return false}}
+
+function saveCharacter(){
+  const ch={...OCGen.state.character,bio:OCGen.state.bioText,answers:{...OCGen.state.answers},refine:{...OCGen.state.refine},flavor:[...OCGen.state.flavor],id:'oc_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),createdAt:new Date().toISOString()};
+  const chars=getCharacters();
+  if(chars.length>=30){chars.pop()}
+  chars.unshift(ch);
+  if(saveCharacters(chars)){OCGen.ui.toast('💾 已保存到角色库！','success');OCGen.anim.firework(window.innerWidth/2,window.innerHeight/2,100)}
+}
+
+function openGallery(){
+  const modal=document.getElementById('gallery-modal'),content=document.getElementById('gallery-content');
+  const chars=getCharacters();
+  if(chars.length===0){content.innerHTML=`<div class="gallery-empty"><div class="gallery-empty-icon">📭</div><p>还没有保存的角色哦</p><p class="text-dim mt-sm">去创造一个吧！</p></div>`}
+  else{content.innerHTML=`<div class="gallery-grid">${chars.map(c=>`<div class="gallery-card" data-id="${c.id}"><div class="gallery-card-name">${c.name||'未命名'}</div><div class="gallery-card-world">${c.answers?.world||'未知'} · ${c.answers?.role||'未知'}</div><div class="gallery-card-excerpt">${(c.bio||'').slice(0,60)}...</div><div class="gallery-card-actions"><button class="btn-small view-char" data-id="${c.id}">查看</button><button class="btn-small del-char" data-id="${c.id}" style="color:var(--danger)">删除</button></div></div>`).join('')}</div>`}
+  modal.classList.add('open');
+  // 事件
+  content.querySelectorAll('.view-char').forEach(b=>b.addEventListener('click',function(e){e.stopPropagation();const ch=chars.find(c=>c.id===this.dataset.id);if(ch){viewCharacter(ch)}}));
+  content.querySelectorAll('.del-char').forEach(b=>b.addEventListener('click',function(e){e.stopPropagation();if(confirm('确定要删除这个角色吗？此操作不可撤销。')){const filtered=chars.filter(c=>c.id!==this.dataset.id);saveCharacters(filtered);openGallery();OCGen.ui.toast('角色已删除','warning')}}));
+  content.querySelectorAll('.gallery-card').forEach(card=>{card.addEventListener('click',function(){const ch=chars.find(c=>c.id===this.dataset.id);if(ch)viewCharacter(ch)})});
+}
+
+function viewCharacter(ch){
+  OCGen.state.answers=ch.answers||{};OCGen.state.refine=ch.refine||{};OCGen.state.flavor=ch.flavor||[];OCGen.state.character={name:ch.name,nameMeaning:ch.nameMeaning||'',oneLiner:ch.oneLiner||'',gender:ch.gender,race:ch.race};OCGen.state.bioText=ch.bio||'';
+  document.getElementById('gallery-modal').classList.remove('open');
+  document.getElementById('card-table').classList.remove('active');
+  document.getElementById('btn-birth').classList.add('locked');document.getElementById('btn-birth').classList.remove('ready','pulse');
+  showBirthResult();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.getElementById('btn-gallery').addEventListener('click',openGallery);
+document.getElementById('modal-close').addEventListener('click',()=>document.getElementById('gallery-modal').classList.remove('open'));
+document.getElementById('gallery-modal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')});
+
+/* ============================================================
+   初始化
+   ============================================================ */
+console.log('✨ 文字 OC 生成器 — 完整版就绪');
+console.log('📋 已实现: 卡牌翻转 · 光环预览 · 角色诞生 · 细化模块 · 完整档案 · 角色库');
+</script>
+</body>
+</html>
